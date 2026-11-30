@@ -237,26 +237,6 @@ function toShopItems(
   });
 }
 
-async function shopItemsFor(products: Product[]): Promise<ShopItem[]> {
-  if (!products.length) return [];
-  const handles = products.map((p) => p.handle);
-  const [productApplications, variants, images] = await Promise.all([
-    rows<ProductApplication>(supabase.from("product_applications").select("*").in("product_handle", handles)),
-    rows<ProductVariant>(
-      supabase.from("product_variants").select("*").in("product_handle", handles).order("sort_order"),
-    ),
-    rows<ProductImage>(
-      supabase
-        .from("product_images")
-        .select("*")
-        .in("product_handle", handles)
-        .in("kind", ["main", "swatch", "roll"])
-        .order("sort_order"),
-    ),
-  ]);
-  return toShopItems(products, productApplications, variants, images);
-}
-
 export interface ShopData {
   applications: Application[];
   items: ShopItem[];
@@ -270,12 +250,16 @@ export function fetchShop(): Promise<ShopData> {
 }
 
 async function loadShop(): Promise<ShopData> {
-  const [products, applications, rugSizes] = await Promise.all([
+  // Everything side by side: each load is a ~0.3s trip to the database, so in turn they would add up.
+  const [products, applications, rugSizes, productApplications, variants, images] = await Promise.all([
     rows<Product>(supabase.from("products").select("*").order("sort_order")),
     rows<Application>(supabase.from("applications").select("*").order("sort_order")),
     rows<RugSize>(supabase.from("rug_sizes").select("*").order("price").limit(1)),
+    rows<ProductApplication>(supabase.from("product_applications").select("*")),
+    rows<ProductVariant>(supabase.from("product_variants").select("*").order("sort_order")),
+    rows<ProductImage>(supabase.from("product_images").select("*").in("kind", ["main", "swatch", "roll"]).order("sort_order")),
   ]);
-  return { applications, items: await shopItemsFor(products), rugFromPrice: rugSizes[0]?.price ?? null };
+  return { applications, items: toShopItems(products, productApplications, variants, images), rugFromPrice: rugSizes[0]?.price ?? null };
 }
 
 export interface ProductData {
@@ -298,46 +282,61 @@ export function fetchProduct(slug: string): Promise<ProductData | null> {
   return edgeCached(`product_${slug}`, 60, () => loadProduct(slug));
 }
 
-async function loadProduct(slug: string): Promise<ProductData | null> {
-  const [product] = await rows<Product>(supabase.from("products").select("*").eq("slug", slug).limit(1));
-  if (!product) return null;
-
-  const type = product.product_type;
-  const [applications, productApplications, images, variants, addons, rugSizes, benefits, infoTabs, faqs, relatedProducts] =
-    await Promise.all([
+/** What every product page shows the same way, before it is narrowed to the product's type. One copy serves them all. */
+const fetchProductShared = () =>
+  edgeCached("product_shared", 60, async () => {
+    const [applications, addons, rugSizes, benefits, infoTabs, faqs] = await Promise.all([
       rows<Application>(supabase.from("applications").select("*").order("sort_order")),
-      rows<ProductApplication>(supabase.from("product_applications").select("*").eq("product_handle", product.handle)),
-      rows<ProductImage>(supabase.from("product_images").select("*").eq("product_handle", product.handle).order("sort_order")),
-      rows<ProductVariant>(supabase.from("product_variants").select("*").eq("product_handle", product.handle).order("sort_order")),
       rows<Addon>(supabase.from("addons").select("*").order("sort_order")),
-      type === "pvc_rug" ? rows<RugSize>(supabase.from("rug_sizes").select("*").order("sort_order")) : Promise.resolve([]),
-      rows<Benefit>(supabase.from("benefits").select("*").contains("product_types", [type]).order("sort_order")),
-      rows<InfoTab>(supabase.from("info_tabs").select("*").contains("product_types", [type]).order("sort_order")),
-      rows<FaqItem>(supabase.from("faq_items").select("*").order("sort_order")).then((items) => items.filter((i) => i.product_scopes.length > 0)),
-      rows<Product>(
-        supabase
-          .from("products")
-          .select("*")
-          .eq("product_type", type)
-          .eq("style_family", product.style_family ?? "")
-          .neq("handle", product.handle)
-          .order("sort_order")
-          .limit(4),
-      ),
+      rows<RugSize>(supabase.from("rug_sizes").select("*").order("sort_order")),
+      rows<Benefit>(supabase.from("benefits").select("*").order("sort_order")),
+      rows<InfoTab>(supabase.from("info_tabs").select("*").order("sort_order")),
+      rows<FaqItem>(supabase.from("faq_items").select("*").order("sort_order")),
     ]);
+    return { applications, addons, rugSizes, benefits, infoTabs, faqs: faqs.filter((i) => i.product_scopes.length > 0) };
+  });
 
+type ProductRow = Product & {
+  product_applications: ProductApplication[];
+  product_images: ProductImage[];
+  product_variants: ProductVariant[];
+};
+
+async function loadProduct(slug: string): Promise<ProductData | null> {
+  // Side by side, in one trip to the database: the product with its own rows, what all products share, and the shop
+  // (the related products come from it).
+  const [[row], shared, shop] = await Promise.all([
+    rows<ProductRow>(
+      supabase
+        .from("products")
+        .select("*, product_applications(*), product_images(*), product_variants(*)")
+        .eq("slug", slug)
+        .order("application_slug", { referencedTable: "product_applications" })
+        .order("sort_order", { referencedTable: "product_images" })
+        .order("sort_order", { referencedTable: "product_variants" })
+        .limit(1),
+    ),
+    fetchProductShared(),
+    fetchShop(),
+  ]);
+  if (!row) return null;
+
+  const { product_applications: productApplications, product_images: images, product_variants: variants, ...product } = row;
+  const type = product.product_type;
   return {
     product,
-    applications,
+    applications: shared.applications,
     productApplications,
     images,
     variants,
-    addons,
-    rugSizes,
-    benefits,
-    infoTabs,
-    faqs,
-    related: await shopItemsFor(relatedProducts),
+    addons: shared.addons,
+    rugSizes: type === "pvc_rug" ? shared.rugSizes : [],
+    benefits: shared.benefits.filter((b) => b.product_types.includes(type)),
+    infoTabs: shared.infoTabs.filter((t) => t.product_types.includes(type)),
+    faqs: shared.faqs,
+    related: shop.items
+      .filter((i) => i.product_type === type && i.style_family === (product.style_family ?? "") && i.handle !== product.handle)
+      .slice(0, 4),
   };
 }
 
@@ -361,18 +360,10 @@ export function fetchStyleItems(): Promise<StyleItem[]> {
 }
 
 async function loadStyleItems(): Promise<StyleItem[]> {
-  const products = await rows<Product>(
-    supabase.from("products").select("*").eq("product_type", "wallpaper").order("sort_order"),
-  );
-  if (!products.length) return [];
-  const images = await rows<ProductImage>(
-    supabase
-      .from("product_images")
-      .select("*")
-      .in("product_handle", products.map((p) => p.handle))
-      .in("kind", ["swatch", "roll"])
-      .order("sort_order"),
-  );
+  const [products, images] = await Promise.all([
+    rows<Product>(supabase.from("products").select("*").eq("product_type", "wallpaper").order("sort_order")),
+    rows<ProductImage>(supabase.from("product_images").select("*").in("kind", ["swatch", "roll"]).order("sort_order")),
+  ]);
   const first = (handle: string, kind: ProductImage["kind"]) =>
     images.find((i) => i.product_handle === handle && i.kind === kind)?.image_path ?? null;
   return products.map((product) => ({
