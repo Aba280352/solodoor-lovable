@@ -51,14 +51,23 @@ export const fetchLatestArticles = (count: number) =>
     ),
   );
 
-export function fetchArticle(slug: string): Promise<Article | null> {
-  return edgeCached(`article_${slug}`, 60, async () => {
-    const now = new Date().toISOString();
-    const [article] = await rows<Article>(supabase.from("articles").select("*").eq("slug", slug).eq("is_published", true).lte("published_at", now).limit(1));
-    if (!article) return null;
-    const scheduled = await rows<{ slug: string }>(supabase.from("articles").select("slug").eq("is_published", true).gt("published_at", now));
-    return { ...article, content_html: unlinkScheduled(article.content_html, new Set(scheduled.map((a) => a.slug))) };
-  });
+/** The slugs of scheduled articles (not live yet). One copy serves every article page. */
+const fetchScheduledSlugs = () =>
+  edgeCached("articles_scheduled", 60, async () =>
+    (await rows<{ slug: string }>(supabase.from("articles").select("slug").eq("is_published", true).gt("published_at", new Date().toISOString()))).map((a) => a.slug),
+  );
+
+/** One live article. The two loads run side by side: each is a ~0.3s trip to the database, so in turn they would add up. */
+export async function fetchArticle(slug: string): Promise<Article | null> {
+  const [article, scheduled] = await Promise.all([
+    edgeCached(`article_raw_${slug}`, 60, async () => {
+      const [row] = await rows<Article>(supabase.from("articles").select("*").eq("slug", slug).eq("is_published", true).lte("published_at", new Date().toISOString()).limit(1));
+      return row ?? null;
+    }),
+    // Without the list the article still shows, only with its links as written.
+    fetchScheduledSlugs().catch((): string[] => []),
+  ]);
+  return article && { ...article, content_html: unlinkScheduled(article.content_html, new Set(scheduled)) };
 }
 
 /** The article slug a link points to on this site ("/slug", "https://solodoor.co.il/slug/", "%D7..."), or null. */
