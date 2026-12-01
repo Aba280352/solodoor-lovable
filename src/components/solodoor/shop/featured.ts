@@ -1,6 +1,6 @@
 /** Picks from the real catalogue for the home page, the door and kitchen pages and the guidance quiz. */
 import type { Product } from "../data";
-import { catalogImage, type Application, type ShopData, type ShopItem } from "./catalog";
+import { catalogImage, variantSearch, type Application, type ShopData, type ShopItem } from "./catalog";
 import { categoriesFor } from "./filters";
 import { priceLabel } from "./ShopCard";
 import { RECOMMENDED_HANDLES } from "./styles";
@@ -24,7 +24,7 @@ export function productCard(shop: ShopData, item: ShopItem, application?: Applic
     name: wallpaper ? `טפט ${item.title}` : item.product_type === "designed_door" ? `דגם ${item.title}` : item.title,
     price: priceLabel(item, application, shop.rugFromPrice),
     img: catalogImage(path),
-    link: { slug: item.slug, search: wallpaper && application ? { tab: application.slug } : variant ? { variant: variant.key } : {} },
+    link: { slug: item.slug, search: wallpaper && application ? { tab: application.slug } : variantSearch(item, variant) },
   };
 }
 

@@ -146,6 +146,13 @@ export interface ShopVariant {
 /** The colour families of a variant photo. */
 export const variantColors = (color: string | null | undefined) => (color ? color.split(",").filter(Boolean) : []);
 
+/**
+ * The link to a colour of a product. The product page opens on the first colour by itself, so that one links to the
+ * plain address: the canonical page, which Google should find through real links. The others keep ?variant=.
+ */
+export const variantSearch = (item: ShopItem, variant: ShopVariant | undefined): { variant?: string } =>
+  variant && variant.key !== item.variants[0]?.key ? { variant: variant.key } : {};
+
 /** A product as the shop grid needs it: the photo to show for each tab, and a default one. */
 export interface ShopItem {
   handle: string;

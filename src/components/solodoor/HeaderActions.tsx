@@ -12,7 +12,7 @@ import { styleMenu, useMenu } from "./data";
 import { cart, cartCount, cartTotal, isInstallLine, isLockedLine, useCart } from "./shop/cart";
 import { CheckoutError, checkoutUrl } from "./shop/checkout";
 import { INSTALL_CITY_EMPTY } from "./shop/install-areas";
-import { catalogImage, formatPrice, variantColors, type ShopData } from "./shop/catalog";
+import { catalogImage, variantSearch, formatPrice, variantColors, type ShopData } from "./shop/catalog";
 import { joinList } from "./shop/filters";
 import { MenuLink } from "./shop/MenuLink";
 import { intentOf, normalize as normalizeText, searchItems } from "./shop/search";
@@ -122,7 +122,7 @@ export function SearchButton() {
                     <Link
                       to="/product/$slug"
                       params={{ slug: item.slug }}
-                      search={item.product_type === "wallpaper" && app ? { tab: app.slug } : variant ? { variant: variant.key } : {}}
+                      search={item.product_type === "wallpaper" && app ? { tab: app.slug } : variantSearch(item, variant)}
                       className="flex items-center gap-4"
                     >
                       <span className="relative size-16 flex-none overflow-hidden rounded-md border border-border bg-muted">

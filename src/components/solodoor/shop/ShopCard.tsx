@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { CoverImage, MediaPlaceholder } from "../primitives";
-import { catalogImage, formatPrice, type Application, type ShopItem, type ShopVariant } from "./catalog";
+import { catalogImage, formatPrice, variantSearch, type Application, type ShopItem, type ShopVariant } from "./catalog";
 
 interface ShopCardProps {
   item: ShopItem;
@@ -35,7 +35,7 @@ export function ShopCard({ item, application, rugFromPrice, variant, priority }:
     <Link
       to="/product/$slug"
       params={{ slug: item.slug }}
-      search={isWallpaper && application ? { tab: application.slug } : variant ? { variant: variant.key } : {}}
+      search={isWallpaper && application ? { tab: application.slug } : variantSearch(item, variant)}
       className="group flex flex-col overflow-hidden rounded-[0.5rem] border border-border bg-card transition-colors duration-240 ease-standard hover:border-foreground"
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-muted">
