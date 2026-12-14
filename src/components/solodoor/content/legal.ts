@@ -78,7 +78,7 @@ function legalPart(doc: LegalDoc): { def: SectionDef; defaults: Record<string, u
     defaults: {
       title: doc.title,
       intro: doc.intro,
-      updated: LEGAL_UPDATED,
+      updated: doc.updated ?? LEGAL_UPDATED,
       sections: doc.sections.map((s) => ({ id: s.id, title: s.title, body: blocksToText(s.blocks) })),
     },
   };

@@ -3,7 +3,7 @@
  * The text is data, so a change of wording or of a price is a change of one line here.
  */
 import { footerContact } from "../data";
-import { INSTALL_AREAS, INSTALL_DAYS } from "../shop/install-areas";
+import { INSTALL_AREAS, INSTALL_DAYS, INSTALL_ON_REQUEST } from "../shop/install-areas";
 
 export type LegalBlock =
   | { type: "h"; text: string }
@@ -26,6 +26,8 @@ export interface LegalDoc {
   title: string;
   description: string;
   intro: string;
+  /** The date shown at the top, when this document changed after the others. */
+  updated?: string;
   sections: LegalSection[];
 }
 
@@ -50,6 +52,7 @@ export const TERMS: LegalDoc = {
     "התקנון של סולודור: איך מזמינים, מחירים ותשלום, משלוחים, ביטול והחזרות, תנאי ההתקנה לדלתות ופרטי יצירת קשר.",
   intro:
     "התקנון הזה מסביר איך מזמינים מסולודור, מה כלול במחיר, איך עובדים המשלוחים, ההחזרות וההתקנה, ומה הכללים לשימוש באתר. כדאי לקרוא אותו לפני ביצוע הזמנה.",
+  updated: "14 בדצמבר 2026",
   sections: [
     {
       id: "general",
@@ -208,6 +211,7 @@ export const TERMS: LegalDoc = {
             ["מוצרים נלווים", "בתוספת תשלום, לפי המחיר באתר"],
             ["מידות הדלת המרביות", "עד 207 ס״מ גובה ו-97 ס״מ רוחב"],
             ...INSTALL_AREAS.map((area): [string, string] => [`אזור התקנה: ${area.name}`, area.places]),
+            ["התקנה בתיאום מראש בלבד", `${INSTALL_ON_REQUEST}. לפני ההזמנה יש לפנות אלינו לבדיקת אפשרות ההתקנה`],
             ["זמן ההתקנה", `עד ${INSTALL_DAYS} ימי עסקים מיום ההזמנה`],
             ["משלוח בהזמנה עם התקנה", "ללא עלות, המתקין מגיע עם החומר"],
           ],

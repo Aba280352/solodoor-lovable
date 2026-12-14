@@ -9,6 +9,9 @@
  * The areas follow the sub-districts the client named (Nahariya and Acre, Haifa and the Krayot, the northern coastal plain,
  * the Sharon, Gush Dan, the Shfela, Modiin). Where a sub-district reaches far beyond the area (Wadi Ara, the Misgav, the
  * Galilee villages) only the places near the area are marked. To change an area, edit the rules below and run the script again.
+ *
+ * Client, 2026-12-14: added Yokneam, Afula, Nazareth, Nof HaGalil, Migdal HaEmek, Harish, and Shfaram with the places next to it.
+ * Karmiel, Maalot-Tarshiha and Hurfeish were taken out: customers there ask first (INSTALL_ON_REQUEST in shop/install-areas.ts).
  */
 const fs = require("fs");
 const path = require("path");
@@ -24,13 +27,25 @@ const PARTIAL = {
   עכו: {
     councils: ["מטה אשר", "מעלה יוסף"],
     places: [
-      "נהריה", "עכו", "מעלות-תרשיחא", "שלומי", "כרמיאל", "כפר ורדים", "אבו סנאן", "ג'דיידה-מכר", "כפר יאסיף",
-      "יאנוח-ג'ת", "ג'ולס", "ירכא", "מזרעה", "חורפיש", "פקיעין (בוקייעה)", "בית ג'ן",
+      "נהריה", "עכו", "שלומי", "כפר ורדים", "אבו סנאן", "ג'דיידה-מכר", "כפר יאסיף",
+      "יאנוח-ג'ת", "ג'ולס", "ירכא", "מזרעה", "פקיעין (בוקייעה)", "בית ג'ן",
+      // Shfaram and the places next to it (the rest of its neighbours are in the Haifa sub-district, already whole).
+      "שפרעם", "אעבלין", "טמרה", "עדי", "ביר אל-מכסור", "סואעד (חמירה)",
     ],
   },
   חדרה: {
     councils: ["חוף הכרמל", "אלונה", "מנשה"],
-    places: ["חדרה", "אור עקיבא", "בנימינה-גבעת עדה", "פרדס חנה-כרכור", "זכרון יעקב"],
+    places: ["חדרה", "אור עקיבא", "בנימינה-גבעת עדה", "פרדס חנה-כרכור", "זכרון יעקב", "חריש"],
+  },
+  עפולה: {
+    councils: [],
+    // Harduf is next to Shfaram.
+    places: ["עפולה", "מגדל העמק", "יקנעם עילית", "יקנעם (מושבה)", "הרדוף"],
+  },
+  נצרת: {
+    councils: [],
+    // The Khawaled are next to Shfaram.
+    places: ["נצרת", "נוף הגליל", "ח'ואלד (שבט)"],
   },
 };
 

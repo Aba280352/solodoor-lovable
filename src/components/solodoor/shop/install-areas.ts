@@ -12,12 +12,17 @@ export interface InstallArea {
 export const INSTALL_AREAS: InstallArea[] = [
   { name: "הגליל המערבי", places: "נהריה, עכו והסביבה" },
   { name: "אזור חיפה והקריות", places: "חיפה, הקריות, נשר וטירת כרמל" },
-  { name: "מישור החוף הצפוני", places: "עתלית, זכרון יעקב, חדרה ואור עקיבא" },
+  { name: "הגליל התחתון", places: "שפרעם והסביבה, נצרת ונוף הגליל" },
+  { name: "עמק יזרעאל", places: "יקנעם, מגדל העמק ועפולה" },
+  { name: "מישור החוף הצפוני", places: "עתלית, זכרון יעקב, חדרה, אור עקיבא וחריש" },
   { name: "השרון", places: "נתניה, כפר סבא, רעננה, הרצליה והסביבה" },
   { name: "גוש דן והמרכז", places: "תל אביב, רמת גן, גבעתיים, פתח תקווה, בני ברק" },
   { name: "השפלה", places: "ראשון לציון, רחובות, נס ציונה, יבנה והסביבה" },
   { name: "אזור מודיעין", places: "מודיעין, מכבים־רעות, שוהם והסביבה" },
 ];
+
+/** Places the installer does not come to as a matter of course: the site takes no installation order there, the customer asks first. */
+export const INSTALL_ON_REQUEST = "כרמיאל, מעלות־תרשיחא וחורפיש";
 
 export const INSTALL_DAYS = 14;
 
@@ -31,13 +36,15 @@ export type LocalityRow = [name: string, inArea: 0 | 1];
 /** Spelling that does not matter: quotes, hyphens, niqqud, extra spaces and the two common spellings of "קרית". */
 export function placeKey(text: string): string {
   return text
+    // Before the niqqud: the Hebrew hyphen sits in the same range, and it parts two words.
+    .replace(/[־\-–_.,()/]/g, " ")
     .replace(/[֑-ׇ]/g, "")
     .replace(/["'`׳״]/g, "")
-    .replace(/[־\-–_.,()/]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .replace(/(^| )קריית/g, "$1קרית")
     .replace(/זיכרון/g, "זכרון")
+    .replace(/(^| )יוקנ/g, "$1יקנ")
     .replace(/פתח תקוה/g, "פתח תקווה");
 }
 
@@ -61,6 +68,8 @@ const ALIASES: Record<string, string> = {
   "גבעת עדה": "בנימינה גבעת עדה",
   מעלות: "מעלות תרשיחא",
   תרשיחא: "מעלות תרשיחא",
+  "נצרת עילית": "נוף הגליל",
+  "שפר עם": "שפרעם",
   קדימה: "קדימה צורן",
   צורן: "קדימה צורן",
   "כוכב יאיר": "כוכב יאיר צור יגאל",
