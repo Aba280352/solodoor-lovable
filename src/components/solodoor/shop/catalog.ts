@@ -91,9 +91,10 @@ export interface Addon {
   title: string;
   addon_type: "diy_tool" | "door_strips" | "door_number" | "service" | "sample";
   price: number;
-  /** Only on the installation: `price` is a door on both sides, these are the other two kinds. */
+  /** Only on the installation: `price` is a door on both sides, these are the other three kinds. */
   price_one_side?: number | null;
   price_designed_double?: number | null;
+  price_designed_one_side?: number | null;
   applies_to: string[];
   description: string | null;
   image_path: string | null;

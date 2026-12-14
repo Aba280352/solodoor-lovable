@@ -161,13 +161,14 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
   const installAddon = product.installation_available
     ? addons.find((a) => a.addon_type === "service" && (a.applies_to.includes("all") || a.applies_to.includes(surfaceKey)))
     : undefined;
-  // Installation is priced per door: both sides of one door, or one side only. A designed door has its own price on both sides.
+  // Installation is priced per door: both sides of one door, or one side only. A designed door has its own two prices.
   const isDesigned = product.product_type === "designed_door";
   const prices = installPrices(installAddon);
   const doublePrice = isDesigned ? prices.designedDouble : prices.double;
+  const singlePrice = isDesigned ? prices.designedSingle : prices.single;
   const split = splitSides(qty, doubleChoice ?? Infinity);
-  const installTotal = split.doubles * doublePrice + split.singles * prices.single;
-  const fill = (text: string) => fillInstallText(text, { double: formatPrice(doublePrice), single: formatPrice(prices.single), days: INSTALL_DAYS });
+  const installTotal = split.doubles * doublePrice + split.singles * singlePrice;
+  const fill = (text: string) => fillInstallText(text, { double: formatPrice(doublePrice), single: formatPrice(singlePrice), days: INSTALL_DAYS });
   // Strips on a door are put on by the installer, so nobody gluing it themselves would order them:
   // the choice appears only once professional installation is ticked.
   const allStrips = onDoor && isWallpaper ? addons.filter((a) => a.addon_type === "door_strips") : [];
@@ -212,7 +213,7 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
         result.push({ id: `${mainId}:install-double`, title: "התקנה: דלת עם שני צדדים", price: doublePrice, qty: split.doubles, install: "double", sku: isDesigned ? INSTALL_SKU.designedDouble : INSTALL_SKU.double, ...place });
       }
       if (split.singles) {
-        result.push({ id: `${mainId}:install-single`, title: "התקנה: דלת עם צד אחד", price: prices.single, qty: split.singles, install: "single", sku: INSTALL_SKU.single, ...place });
+        result.push({ id: `${mainId}:install-single`, title: "התקנה: דלת עם צד אחד", price: singlePrice, qty: split.singles, install: "single", sku: isDesigned ? INSTALL_SKU.designedSingle : INSTALL_SKU.single, ...place });
       }
     }
     if (stripAddon) {

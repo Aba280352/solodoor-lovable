@@ -226,15 +226,18 @@ async function createVariants(token: string, productId: string, variants: Desire
 
 /** The installation is one Shopify product with a variant per kind of door. Writes the prices of the add-on row to it. */
 async function syncInstallPrices(admin: ReturnType<typeof createClient>, clientSecret: string): Promise<Response> {
-  const { data } = await admin.from("addons").select("price, price_one_side, price_designed_double").eq("slug", INSTALL_ADDON).limit(1);
-  const row = (data ?? [])[0] as { price: number; price_one_side: number | null; price_designed_double: number | null } | undefined;
-  if (!row || row.price_one_side === null || row.price_designed_double === null) {
+  const { data } = await admin.from("addons").select("price, price_one_side, price_designed_double, price_designed_one_side").eq("slug", INSTALL_ADDON).limit(1);
+  const row = (data ?? [])[0] as
+    | { price: number; price_one_side: number | null; price_designed_double: number | null; price_designed_one_side: number | null }
+    | undefined;
+  if (!row || row.price_one_side === null || row.price_designed_double === null || row.price_designed_one_side === null) {
     return json(200, { ok: false, message: "מחירי ההתקנה חסרים במסד הנתונים." });
   }
   const desired: Record<string, string> = {
     addon__installation: money(Number(row.price)),
     "addon__installation-one-side": money(Number(row.price_one_side)),
     "addon__installation-designed": money(Number(row.price_designed_double)),
+    "addon__installation-designed-one-side": money(Number(row.price_designed_one_side)),
   };
   const token = await shopifyToken(clientSecret);
   const shop = await findProduct(token, INSTALL_HANDLE);

@@ -11,22 +11,37 @@ import { SYNC_NOT_CONFIGURED, syncInstallPrices, syncProduct } from "./shopify-s
 
 const INSTALL_ROWS: { key: keyof InstallPrices; label: string; note: string }[] = [
   { key: "double", label: "דלת עם שני צדדים", note: "טפט לדלת" },
+  { key: "single", label: "דלת עם צד אחד", note: "טפט לדלת" },
   { key: "designedDouble", label: "דלת מעוצבת עם שני צדדים", note: "טפט מעוצב לדלת" },
-  { key: "single", label: "דלת עם צד אחד", note: "טפט לדלת וטפט מעוצב לדלת" },
+  { key: "designedSingle", label: "דלת מעוצבת עם צד אחד", note: "טפט מעוצב לדלת" },
 ];
 
 /**
  * The FAQ answers about installation quote its prices as plain text: each old price becomes the new one,
- * all in one pass so that two prices trading places do not get mixed up. Returns the error, if any.
+ * all in one pass so that two prices trading places do not get mixed up. A regular and a designed door may
+ * cost the same, so the text decides which of the two a price is: an answer shown only on designed doors, or
+ * a part in brackets that mentions them, holds designed-door prices. Returns the error, if any.
  */
 async function updateFaqPrices(old: InstallPrices, next: InstallPrices): Promise<string | null> {
-  const swaps = new Map((Object.keys(old) as (keyof InstallPrices)[]).map((key) => [String(old[key]), String(next[key])]));
-  const pattern = new RegExp(`(?<![\\d.])(${[...swaps.keys()].map((p) => p.replace(".", "\\.")).join("|")})(?= ש["״]ח)`, "g");
-  const { data, error } = await db.from("faq_items").select("id, answer");
+  const swapper = (keys: (keyof InstallPrices)[]) => {
+    const swaps = new Map(keys.map((key) => [String(old[key]), String(next[key])]));
+    const pattern = new RegExp(`(?<![\\d.])(${[...swaps.keys()].map((p) => p.replace(".", "\\.")).join("|")})(?= ש["״]ח)`, "g");
+    return (text: string) => text.replace(pattern, (price) => swaps.get(price) ?? price);
+  };
+  const regular = swapper(["double", "single"]);
+  const designed = swapper(["designedDouble", "designedSingle"]);
+  const { data, error } = await db.from("faq_items").select("id, answer, product_scopes");
   if (error) return error.message;
-  for (const item of (data ?? []) as { id: number; answer: string }[]) {
+  for (const item of (data ?? []) as { id: number; answer: string; product_scopes: string[] | null }[]) {
     if (!item.answer.includes("התקנה")) continue;
-    const answer = item.answer.replace(pattern, (price) => swaps.get(price) ?? price);
+    const onlyDesigned = item.product_scopes?.length === 1 && item.product_scopes[0] === "designed_door";
+    // Split at the brackets, which stay in the list as parts of their own.
+    const answer = onlyDesigned
+      ? designed(item.answer)
+      : item.answer
+          .split(/(\([^()]*\))/)
+          .map((part) => (part.startsWith("(") && part.includes("מעוצב") ? designed(part) : regular(part)))
+          .join("");
     if (answer === item.answer) continue;
     const { error: failed } = await db.from("faq_items").update({ answer }).eq("id", item.id);
     if (failed) return failed.message;
@@ -118,9 +133,9 @@ export function PricesPage() {
   };
 
   const saveInstall = async () => {
-    const [price, price_one_side, price_designed_double] = [install.double, install.single, install.designedDouble].map(Number);
+    const [price, price_one_side, price_designed_double, price_designed_one_side] = [install.double, install.single, install.designedDouble, install.designedSingle].map(Number);
     // An empty field must not turn into a free installation.
-    if (![price, price_one_side, price_designed_double].every((p) => p > 0)) {
+    if (![price, price_one_side, price_designed_double, price_designed_one_side].every((p) => p > 0)) {
       setStatus("מחיר התקנה חייב להיות מספר גדול מ-0. לא נשמר דבר.");
       return;
     }
@@ -129,13 +144,13 @@ export function PricesPage() {
     setProgress(null);
     const { data: before } = await db.from("addons").select("*").eq("slug", "installation").limit(1);
     const old = installPrices(((before ?? []) as Addon[])[0]);
-    const { data, error } = await db.from("addons").update({ price, price_one_side, price_designed_double }).eq("slug", "installation").select("slug");
+    const { data, error } = await db.from("addons").update({ price, price_one_side, price_designed_double, price_designed_one_side }).eq("slug", "installation").select("slug");
     if (error || !data?.length) {
       setStatus(`השמירה נכשלה: ${error?.message ?? "השורה של ההתקנה לא עודכנה."}`);
       setBusy(false);
       return;
     }
-    const faqFailed = await updateFaqPrices(old, { double: price, single: price_one_side, designedDouble: price_designed_double });
+    const faqFailed = await updateFaqPrices(old, { double: price, single: price_one_side, designedDouble: price_designed_double, designedSingle: price_designed_one_side });
     const result = await syncInstallPrices();
     if (faqFailed) setStatus(`המחירים נשמרו, אבל התשובות בשאלות הנפוצות לא עודכנו: ${faqFailed}. ${result.ok ? "Shopify עודכן." : `גם Shopify לא עודכן, ובקופה עדיין יחויב המחיר הקודם. ${result.message}`}`);
     else if (result.ok) setStatus("מחירי ההתקנה עודכנו באתר, בשאלות הנפוצות וב-Shopify. נשאר לעדכן את הטקסט של התקנון ומדיניות המשלוחים ב-Shopify.");
