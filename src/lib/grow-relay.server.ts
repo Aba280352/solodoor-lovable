@@ -8,6 +8,8 @@
 //            still reports to morning directly, to see real reports before anything depends on this code.
 //   live     reports are passed on to morning as they came (same body, same content type), and morning's
 //            answer is given back to Grow. Site orders are answered here and not passed on.
+// The body is passed on byte for byte: it is never decoded and encoded again on the way, so Hebrew in an
+// older encoding reaches morning as Grow wrote it. Decoding is only for reading the payment source.
 // A report is written to the table before it is passed on, with the raw body, so one that morning refused
 // can be sent again by hand. When passing on fails, the address in alert_email gets an email (through
 // Resend, when RESEND_API_KEY is set). Saving to the table never blocks a report: if the table is down the
@@ -34,6 +36,23 @@ const plain = (status: number, body: string) => new Response(body, { status, hea
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The body as text for reading. `exact` is false when it was not clean UTF-8 (then Hebrew's older encoding is tried). */
+function decode(bytes: Uint8Array): { text: string; exact: boolean } {
+  const utf8 = new TextDecoder("utf-8").decode(bytes);
+  if (!utf8.includes("\uFFFD")) return { text: utf8, exact: true };
+  try {
+    return { text: new TextDecoder("windows-1255").decode(bytes), exact: false };
+  } catch {
+    return { text: utf8, exact: false };
+  }
+}
+
+function base64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
 }
 
 interface Config {
@@ -78,7 +97,7 @@ async function alert(config: Config, report: GrowReport, detail: string): Promis
 }
 
 /** One try at morning. `sent` is false only when the request certainly never left (so trying again cannot double an invoice). */
-async function post(url: string, body: string, headers: Record<string, string>): Promise<{ status: number; text: string; type: string | null } | { error: string; sent: boolean }> {
+async function post(url: string, body: ArrayBuffer, headers: Record<string, string>): Promise<{ status: number; text: string; type: string | null } | { error: string; sent: boolean }> {
   try {
     const res = await fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS) });
     return { status: res.status, text: (await res.text()).slice(0, 20_000), type: res.headers.get("content-type") };
@@ -101,8 +120,10 @@ export async function handleGrowReport(request: Request): Promise<Response> {
   }
   if (config.key_hash !== (await sha256(key))) return plain(404, "Not found");
 
-  const rawBody = await request.text();
-  if (rawBody.length > MAX_BODY) return plain(413, "Too large");
+  const buffer = await request.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  if (bytes.byteLength > MAX_BODY) return plain(413, "Too large");
+  const { text: rawBody, exact } = decode(bytes);
   const contentType = request.headers.get("content-type");
   const report = readGrowReport(rawBody);
   const live = config.mode === "live";
@@ -124,7 +145,8 @@ export async function handleGrowReport(request: Request): Promise<Response> {
       description: report.description,
       content_type: contentType,
       user_agent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
-      raw_body: rawBody,
+      // Text that is not clean UTF-8 is kept as base64 too, so the exact bytes can be sent again.
+      raw_body: (exact ? rawBody : `base64:${base64(bytes)}\n${rawBody}`).replace(/\u0000/g, ""),
       // Until morning answers, a report that should go on counts as not delivered.
       forward_error: live && report.action === "forward" ? "pending" : null,
     })
@@ -141,11 +163,11 @@ export async function handleGrowReport(request: Request): Promise<Response> {
   const target = config.target_url || MORNING_IPN;
   const started = Date.now();
   let attempts = 1;
-  let result = await post(target, rawBody, headers);
+  let result = await post(target, buffer, headers);
   if ("error" in result && !result.sent) {
     await new Promise((resolve) => setTimeout(resolve, 600));
     attempts = 2;
-    result = await post(target, rawBody, headers);
+    result = await post(target, buffer, headers);
   }
   const ms = Date.now() - started;
 
