@@ -40,6 +40,7 @@ import { Route as Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char14
 import { Route as Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503StyleRouteImport } from './routes/טפט-לפי-סגנון.$style'
 import { Route as AdminProductsIndexRouteImport } from './routes/admin.products.index'
 import { Route as AdminProductsHandleRouteImport } from './routes/admin.products.$handle'
+import { Route as ApiPublicGrowRelayRouteImport } from './routes/api/public/grow-relay'
 import { Route as ApiPublicSeoBriefRouteImport } from './routes/api/public/seo-brief'
 import { Route as ApiPublicSubmitLeadRouteImport } from './routes/api/public/submit-lead'
 
@@ -219,6 +220,11 @@ const AdminProductsHandleRoute = AdminProductsHandleRouteImport.update({
   path: '/products/$handle',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiPublicGrowRelayRoute = ApiPublicGrowRelayRouteImport.update({
+  id: '/api/public/grow-relay',
+  path: '/api/public/grow-relay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSeoBriefRoute = ApiPublicSeoBriefRouteImport.update({
   id: '/api/public/seo-brief',
   path: '/api/public/seo-brief',
@@ -261,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/טפט-לפי-סגנון/': typeof Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503IndexRoute
   '/admin/products/$handle': typeof AdminProductsHandleRoute
+  '/api/public/grow-relay': typeof ApiPublicGrowRelayRoute
   '/api/public/seo-brief': typeof ApiPublicSeoBriefRoute
   '/api/public/submit-lead': typeof ApiPublicSubmitLeadRoute
   '/admin/products/': typeof AdminProductsIndexRoute
@@ -295,6 +302,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/טפט-לפי-סגנון': typeof Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503IndexRoute
   '/admin/products/$handle': typeof AdminProductsHandleRoute
+  '/api/public/grow-relay': typeof ApiPublicGrowRelayRoute
   '/api/public/seo-brief': typeof ApiPublicSeoBriefRoute
   '/api/public/submit-lead': typeof ApiPublicSubmitLeadRoute
   '/admin/products': typeof AdminProductsIndexRoute
@@ -331,6 +339,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/טפט-לפי-סגנון/': typeof Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503IndexRoute
   '/admin/products/$handle': typeof AdminProductsHandleRoute
+  '/api/public/grow-relay': typeof ApiPublicGrowRelayRoute
   '/api/public/seo-brief': typeof ApiPublicSeoBriefRoute
   '/api/public/submit-lead': typeof ApiPublicSubmitLeadRoute
   '/admin/products/': typeof AdminProductsIndexRoute
@@ -368,6 +377,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/טפט-לפי-סגנון/'
     | '/admin/products/$handle'
+    | '/api/public/grow-relay'
     | '/api/public/seo-brief'
     | '/api/public/submit-lead'
     | '/admin/products/'
@@ -402,6 +412,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/טפט-לפי-סגנון'
     | '/admin/products/$handle'
+    | '/api/public/grow-relay'
     | '/api/public/seo-brief'
     | '/api/public/submit-lead'
     | '/admin/products'
@@ -437,6 +448,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/טפט-לפי-סגנון/'
     | '/admin/products/$handle'
+    | '/api/public/grow-relay'
     | '/api/public/seo-brief'
     | '/api/public/submit-lead'
     | '/admin/products/'
@@ -463,6 +475,7 @@ export interface RootRouteChildren {
   ProductSlugRoute: typeof ProductSlugRoute
   Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503StyleRoute: typeof Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503StyleRoute
   Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503IndexRoute: typeof Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503IndexRoute
+  ApiPublicGrowRelayRoute: typeof ApiPublicGrowRelayRoute
   ApiPublicSeoBriefRoute: typeof ApiPublicSeoBriefRoute
   ApiPublicSubmitLeadRoute: typeof ApiPublicSubmitLeadRoute
 }
@@ -686,6 +699,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProductsHandleRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/public/grow-relay': {
+      id: '/api/public/grow-relay'
+      path: '/api/public/grow-relay'
+      fullPath: '/api/public/grow-relay'
+      preLoaderRoute: typeof ApiPublicGrowRelayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/seo-brief': {
       id: '/api/public/seo-brief'
       path: '/api/public/seo-brief'
@@ -762,6 +782,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503StyleRoute,
   Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503IndexRoute:
     Char1496Char1508Char1496Char1500Char1508Char1497Char1505Char1490Char1504Char1493Char1503IndexRoute,
+  ApiPublicGrowRelayRoute: ApiPublicGrowRelayRoute,
   ApiPublicSeoBriefRoute: ApiPublicSeoBriefRoute,
   ApiPublicSubmitLeadRoute: ApiPublicSubmitLeadRoute,
 }
