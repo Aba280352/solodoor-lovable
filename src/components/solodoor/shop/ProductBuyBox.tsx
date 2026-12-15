@@ -8,7 +8,7 @@ import { Icon } from "../Icon";
 import { SAMPLE_EXTRA_PRICE, cart, type CartLine } from "./cart";
 import { INSTALL_CITY_BAD, INSTALL_CITY_EMPTY, INSTALL_DAYS, checkInstallCity } from "./install-areas";
 import { INSTALL_SKU, installPrices, splitSides } from "./install-pricing";
-import { InstallCityField } from "./InstallCityField";
+import { InstallAskLink, InstallCityField } from "./InstallCityField";
 import { useLocalities } from "./localities";
 import { TermsDialog } from "../legal/TermsDialog";
 import { EF, editSection } from "../content/layout";
@@ -572,8 +572,9 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
               <Icon name={added ? "Check" : "ShoppingCart"} size={18} />
             </Button>
             {cityStop && (
-              <span role="alert" className="rounded-md border border-destructive bg-destructive/8 px-3.5 py-3 fs-15 leading-[1.5] font-bold text-destructive">
+              <span role="alert" className="flex flex-col gap-2 rounded-md border border-destructive bg-destructive/8 px-3.5 py-3 fs-15 leading-[1.5] font-bold text-destructive">
                 {cityStop}
+                {cityStatus === "bad" && <InstallAskLink city={installCity} />}
               </span>
             )}
             <div className="grid grid-cols-2 gap-3">

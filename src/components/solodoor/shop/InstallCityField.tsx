@@ -3,6 +3,8 @@ import { useId, useMemo, useState, type Ref } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+import { Icon } from "../Icon";
+import { WHATSAPP_MESSAGE, whatsappHref } from "../whatsapp";
 import {
   INSTALL_CITY_BAD,
   INSTALL_CITY_EMPTY,
@@ -25,9 +27,25 @@ interface InstallCityFieldProps {
   inputRef?: Ref<HTMLInputElement>;
 }
 
+/** The WhatsApp button for a place outside the regular installation areas: the message already names the place. */
+export function InstallAskLink({ city, className }: { city: string; className?: string }) {
+  const place = city.trim();
+  return (
+    <a
+      href={whatsappHref(`${WHATSAPP_MESSAGE}, אשמח לבדוק אפשרות להתקנה${place ? ` ב${place}` : ""}`)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn("inline-flex items-center gap-1.5 self-start border-b border-secondary fs-15 font-bold text-secondary", className)}
+    >
+      <span>לבדיקת התקנה מול תמי בווצאפ</span>
+      <Icon name="ChatDots" size={16} />
+    </a>
+  );
+}
+
 /**
  * The place of the installation: a text field that offers the matching localities of Israel while typing.
- * A locality outside the installation areas shows the red note; one inside shows a green go-ahead.
+ * A locality outside the installation areas shows the red note and the WhatsApp button; one inside shows a green go-ahead.
  */
 export function InstallCityField({ value, onChange, rows, status, touched, onTouched, inputRef }: InstallCityFieldProps) {
   const listId = useId();
@@ -135,6 +153,7 @@ export function InstallCityField({ value, onChange, rows, status, touched, onTou
           {message ?? `מצוין, צוות סולודור מתקין ב${value.trim()}. אפשר להמשיך.`}
         </span>
       )}
+      {status === "bad" && <InstallAskLink city={value} />}
     </div>
   );
 }

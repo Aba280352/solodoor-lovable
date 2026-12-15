@@ -1,32 +1,35 @@
 /**
- * Where Solodoor installs doors, and how long it takes. Nowhere else: an order outside these areas cannot be installed.
- * The areas are described here for the terms; which locality is inside one is decided by `localities.json`
- * (every locality in Israel, built by scripts/build-localities.cjs).
+ * Where Solodoor installs doors, and how long it takes.
+ * The places are the client's own list, in install-areas.json: "regular" are the places an installation can be ordered
+ * for on the site, "onRequest" the places the installer comes to only after a check, "outside" the parts of the
+ * country beyond the regular area. Any place that is not regular sends the customer to WhatsApp to ask; nothing else
+ * is blocked, and the wallpaper itself ships everywhere.
+ * Which locality is inside is decided by `localities.json` (every locality in Israel, built from the same list by
+ * scripts/build-localities.cjs: run it after changing install-areas.json).
  */
+import areas from "./install-areas.json";
+
 export interface InstallArea {
   name: string;
   /** The places as the terms print them. */
   places: string;
 }
 
-export const INSTALL_AREAS: InstallArea[] = [
-  { name: "הגליל המערבי", places: "נהריה, עכו והסביבה" },
-  { name: "אזור חיפה והקריות", places: "חיפה, הקריות, נשר וטירת כרמל" },
-  { name: "הגליל התחתון", places: "שפרעם והסביבה, נצרת ונוף הגליל" },
-  { name: "עמק יזרעאל", places: "יקנעם, מגדל העמק ועפולה" },
-  { name: "מישור החוף הצפוני", places: "עתלית, זכרון יעקב, חדרה, אור עקיבא וחריש" },
-  { name: "השרון", places: "נתניה, כפר סבא, רעננה, הרצליה והסביבה" },
-  { name: "גוש דן והמרכז", places: "תל אביב, רמת גן, גבעתיים, פתח תקווה, בני ברק" },
-  { name: "השפלה", places: "ראשון לציון, רחובות, נס ציונה, יבנה והסביבה" },
-  { name: "אזור מודיעין", places: "מודיעין, מכבים־רעות, שוהם והסביבה" },
-];
+/** "א, ב וג": the way a list of places reads in a sentence. */
+const hebrewList = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ו${items[items.length - 1]}`);
+
+export const INSTALL_AREAS: InstallArea[] = areas.regular.map((area) => ({ name: area.name, places: hebrewList(area.places) }));
 
 /** Places the installer does not come to as a matter of course: the site takes no installation order there, the customer asks first. */
-export const INSTALL_ON_REQUEST = "כרמיאל, מעלות־תרשיחא וחורפיש";
+export const INSTALL_ON_REQUEST = hebrewList(areas.onRequest.flatMap((group) => group.places));
+
+/** The parts of the country beyond the regular installation area, as the terms print them. */
+export const INSTALL_OUTSIDE = areas.outside.join("; ");
 
 export const INSTALL_DAYS = 14;
 
-export const INSTALL_CITY_BAD = "נא לפנות בטלפון (0548999961) לגבי הגעה לאזור זה, עדיין אפשר להזמין את הטפט ללא התקנה.";
+/** Shown with a WhatsApp button (InstallAskLink) for a place that is not in the regular areas. */
+export const INSTALL_CITY_BAD = "ההתקנה באזור הזה נעשית בתיאום מראש. כתבו לנו בווצאפ ונבדוק אפשרות הגעה. את הטפט עצמו אפשר להזמין כבר עכשיו להתקנה עצמית, עם משלוח לכל הארץ.";
 export const INSTALL_CITY_EMPTY = "יש לבחור עיר או יישוב להתקנה מהרשימה, או להסיר את ההתקנה מההזמנה.";
 export const INSTALL_CITY_UNKNOWN = "לא מצאנו את היישוב. התחילו להקליד ובחרו אותו מהרשימה.";
 
@@ -76,6 +79,18 @@ const ALIASES: Record<string, string> = {
   "צור יגאל": "כוכב יאיר צור יגאל",
   יהוד: "יהוד מונוסון",
   מונוסון: "יהוד מונוסון",
+  // Parts of Haifa that people name as their town.
+  "קרית חיים": "חיפה",
+  "קרית שמואל": "חיפה",
+  יקנעם: "יקנעם עילית",
+  "יקנעם המושבה": "יקנעם מושבה",
+  "כפר חסידים": "כפר חסידים א",
+  "מעיין צבי": "מעין צבי",
+  "לוחמי הגטאות": "לוחמי הגיטאות",
+  "באקה אל גרבייה": "באקה אל גרביה",
+  באקה: "באקה אל גרביה",
+  "אום אל פאחם": "אום אל פחם",
+  סכנין: "סחנין",
 };
 
 const FLAGS = new WeakMap<LocalityRow[], Map<string, number>>();
