@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type Ref } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -31,15 +32,16 @@ interface InstallCityFieldProps {
 export function InstallAskLink({ city, className }: { city: string; className?: string }) {
   const place = city.trim();
   return (
-    <a
-      href={whatsappHref(`${WHATSAPP_MESSAGE}, אשמח לבדוק אפשרות להתקנה${place ? ` ב${place}` : ""}`)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn("inline-flex items-center gap-1.5 self-start border-b border-secondary fs-15 font-bold text-secondary", className)}
-    >
-      <span>לבדיקת התקנה מול תמי בווצאפ</span>
-      <Icon name="ChatDots" size={16} />
-    </a>
+    <Button asChild variant="secondary" className={cn("w-full px-3 py-3.5 fs-16", className)}>
+      <a
+        href={whatsappHref(`${WHATSAPP_MESSAGE}, אשמח לבדוק אפשרות להתקנה${place ? ` ב${place}` : ""}`)}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span>לבדיקת התקנה מול תמי בווצאפ</span>
+        <Icon name="ChatDots" size={18} />
+      </a>
+    </Button>
   );
 }
 
