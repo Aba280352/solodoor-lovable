@@ -45,7 +45,7 @@ export function InstallAskLink({ city, className }: { city: string; className?: 
 
 /**
  * The place of the installation: a text field that offers the matching localities of Israel while typing.
- * A locality outside the installation areas shows the red note and the WhatsApp button; one inside shows a green go-ahead.
+ * A locality outside the installation areas, or a place that is not in the list, shows the red note and the WhatsApp button; one inside shows a green go-ahead.
  */
 export function InstallCityField({ value, onChange, rows, status, touched, onTouched, inputRef }: InstallCityFieldProps) {
   const listId = useId();
@@ -153,7 +153,7 @@ export function InstallCityField({ value, onChange, rows, status, touched, onTou
           {message ?? `מצוין, צוות סולודור מתקין ב${value.trim()}. אפשר להמשיך.`}
         </span>
       )}
-      {status === "bad" && <InstallAskLink city={value} />}
+      {(status === "bad" || (status === "unknown" && touched)) && <InstallAskLink city={value} />}
     </div>
   );
 }

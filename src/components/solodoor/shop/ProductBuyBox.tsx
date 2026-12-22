@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 import { Icon } from "../Icon";
 import { SAMPLE_EXTRA_PRICE, cart, type CartLine } from "./cart";
-import { INSTALL_CITY_BAD, INSTALL_CITY_EMPTY, INSTALL_DAYS, checkInstallCity } from "./install-areas";
+import { INSTALL_CITY_BAD, INSTALL_CITY_EMPTY, INSTALL_CITY_UNKNOWN, INSTALL_DAYS, checkInstallCity } from "./install-areas";
 import { INSTALL_SKU, installPrices, splitSides } from "./install-pricing";
 import { InstallAskLink, InstallCityField } from "./InstallCityField";
 import { useLocalities } from "./localities";
@@ -237,7 +237,7 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
   const installBlocked = installation && !!installAddon && cityStatus !== "ok";
 
   // The reason the order cannot go on, shown under the buttons as well as at the field.
-  const cityStop = installBlocked && cityStopped ? (cityStatus === "bad" ? INSTALL_CITY_BAD : INSTALL_CITY_EMPTY) : null;
+  const cityStop = installBlocked && cityStopped ? (cityStatus === "bad" ? INSTALL_CITY_BAD : cityStatus === "unknown" ? INSTALL_CITY_UNKNOWN : INSTALL_CITY_EMPTY) : null;
 
   function addToCart(open: boolean) {
     if (stock === "out_of_stock") return;
@@ -574,7 +574,7 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
             {cityStop && (
               <span role="alert" className="flex flex-col gap-2 rounded-md border border-destructive bg-destructive/8 px-3.5 py-3 fs-15 leading-[1.5] font-bold text-destructive">
                 {cityStop}
-                {cityStatus === "bad" && <InstallAskLink city={installCity} />}
+                {(cityStatus === "bad" || cityStatus === "unknown") && <InstallAskLink city={installCity} />}
               </span>
             )}
             <div className="grid grid-cols-2 gap-3">

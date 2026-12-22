@@ -31,7 +31,8 @@ export const INSTALL_DAYS = 14;
 /** Shown with a WhatsApp button (InstallAskLink) for a place that is not in the regular areas. */
 export const INSTALL_CITY_BAD = "ההתקנה באזור הזה נעשית בתיאום מראש. כתבו לנו בווצאפ ונבדוק אפשרות הגעה. את הטפט עצמו אפשר להזמין כבר עכשיו להתקנה עצמית, עם משלוח לכל הארץ.";
 export const INSTALL_CITY_EMPTY = "יש לבחור עיר או יישוב להתקנה מהרשימה, או להסיר את ההתקנה מההזמנה.";
-export const INSTALL_CITY_UNKNOWN = "לא מצאנו את היישוב. התחילו להקליד ובחרו אותו מהרשימה.";
+/** Shown with the same WhatsApp button: a place we do not know is asked about too, never a dead end. */
+export const INSTALL_CITY_UNKNOWN = "לא מצאנו את היישוב ברשימה. בחרו אותו מהרשימה שנפתחת בהקלדה, או כתבו לנו בווצאפ ונבדוק אפשרות התקנה.";
 
 /** One locality: its name, and 1 when Solodoor installs there. */
 export type LocalityRow = [name: string, inArea: 0 | 1];
@@ -91,7 +92,12 @@ const ALIASES: Record<string, string> = {
   באקה: "באקה אל גרביה",
   "אום אל פאחם": "אום אל פחם",
   סכנין: "סחנין",
+  "כפר הורדים": "כפר ורדים",
+  "כפר הוורדים": "כפר ורדים",
 };
+
+/** The "ask first" places as keys: some, like משגב, are a region and not in the list of localities. */
+const ON_REQUEST = new Set(areas.onRequest.flatMap((group) => group.places.map(placeKey)));
 
 const FLAGS = new WeakMap<LocalityRow[], Map<string, number>>();
 
@@ -117,7 +123,7 @@ export function checkInstallCity(rows: LocalityRow[] | null, text: string): Inst
   if (!rows) return "loading";
   const flags = flagsFor(rows);
   const flag = flags.get(key) ?? flags.get(ALIASES[key] ?? "");
-  if (flag === undefined) return "unknown";
+  if (flag === undefined) return ON_REQUEST.has(key) ? "bad" : "unknown";
   return flag ? "ok" : "bad";
 }
 
