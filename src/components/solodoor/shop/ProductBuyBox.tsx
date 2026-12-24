@@ -19,7 +19,7 @@ import { QuantityCalculator } from "../QuantityCalculator";
 /** Metres are sold to the nearest ten centimetres. */
 const METRE_PRECISION = 0.1;
 import { DOOR_SIZE_TEXT, STOCK_LABELS, catalogImage, formatPrice, type Addon, type Application, type ProductData, type ProductVariant } from "./catalog";
-import { PROMO, SELF_INSTALL_ONLY, claimPromo, promoPrice, usePromoActive } from "../promo/promo";
+import { PROMO, SELF_INSTALL_ONLY, promoPrice, usePromoActive } from "../promo/promo";
 import { WHATSAPP_MESSAGE, whatsappHref } from "../whatsapp";
 import { responsive } from "../responsive";
 
@@ -190,7 +190,7 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
     (installation && installAddon ? installTotal : 0);
   const total = unitPrice * qty + extras;
 
-  // The coupon covers everything but an order with installation, so ticking it brings the regular price back.
+  // The coupon covers everything but an order with installation, so ticking it takes the price with the code away.
   const promoRuns = usePromoActive() && stock !== "out_of_stock";
   const promo = promoRuns && !installation;
 
@@ -254,8 +254,6 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
       cityInput.current?.scrollIntoView({ block: "center" });
       return;
     }
-    // The price shown is the one with the code, so the code goes along to the checkout.
-    if (promo) claimPromo();
     cart.add(lines(), { open });
     setAdded(true);
     window.setTimeout(() => setAdded(false), 2400);
@@ -271,22 +269,13 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
   return (
     <div className="flex flex-col gap-6 text-right">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="fs-34 leading-none font-bold text-foreground lg:fs-40">
-          {promo && <span className="sr-only">מחיר עם הקוד: </span>}
-          {formatPrice(promo ? promoPrice(unitPrice) : unitPrice)}
-        </span>
-        {promo && (
-          <span className="fs-20 leading-none text-foreground lg:fs-22">
-            <span className="sr-only">מחיר רגיל: </span>
-            <s>{formatPrice(unitPrice)}</s>
-          </span>
-        )}
+        <span className="fs-34 leading-none font-bold text-foreground lg:fs-40">{formatPrice(unitPrice)}</span>
         <span className="fs-17 font-medium text-foreground lg:fs-18">{unitLabel}</span>
         {promoRuns && (
           <span className="mt-1.5 w-full fs-16 leading-[1.5] font-semibold text-foreground">
             {promo
-              ? `${PROMO.percent}% הנחה עם הקוד ${PROMO.code} לרכישה ראשונה, ${SELF_INSTALL_ONLY}.`
-              : `הקוד ${PROMO.code} ${SELF_INSTALL_ONLY}, ולכן מוצג כאן המחיר הרגיל.`}
+              ? `${formatPrice(promoPrice(unitPrice))} עם הקוד ${PROMO.code}, לרכישה ראשונה, ${SELF_INSTALL_ONLY}.`
+              : `הקוד ${PROMO.code} ${SELF_INSTALL_ONLY}, ולא חל על הזמנה עם התקנה.`}
           </span>
         )}
         <span className="w-full fs-15 text-foreground">המחיר לחומר בלבד, כולל מע"מ.</span>
@@ -585,9 +574,8 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
       <div className="flex flex-col gap-3 border-t border-border pt-5">
         <div className="flex items-baseline justify-between">
           <span className="fs-18 font-semibold text-foreground">סה"כ</span>
-          <span className="flex items-baseline gap-2.5" aria-live="polite">
-            {promo && <s className="fs-18 leading-none text-foreground">{formatPrice(total)}</s>}
-            <span className="fs-28 leading-none font-bold text-foreground">{formatPrice(promo ? promoPrice(total) : total)}</span>
+          <span className="fs-28 leading-none font-bold text-foreground" aria-live="polite">
+            {formatPrice(total)}
           </span>
         </div>
         {stock === "out_of_stock" ? (

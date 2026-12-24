@@ -11,6 +11,7 @@ import { Icon } from "../Icon";
 import { Reviews } from "../Reviews";
 import { ICON_DATA, type IconName } from "../icon-data";
 import { Container, CoverImage, Pill } from "../primitives";
+import { ProductBeforeAfter } from "./ProductBeforeAfter";
 import { ProductBuyBox } from "./ProductBuyBox";
 import { YouTubePlayer } from "./YouTubePlayer";
 import { ShopCard } from "./ShopCard";
@@ -480,6 +481,7 @@ export function ProductPage({ data, tab, variant: initialVariant }: { data: Prod
       </section>
 
       <Benefits data={data} />
+      {product.product_type !== "pvc_rug" && <ProductBeforeAfter key={application?.slug} surface={application?.slug ?? "door"} />}
       <Details data={data} application={application} />
       <Videos application={application} />
       <ProductFaq key={application?.slug} items={productFaqs(data, application)} />
