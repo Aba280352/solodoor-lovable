@@ -46,8 +46,6 @@
   --color-ring: var(--ring);
   --color-clay: var(--clay);
   --color-sage: var(--sage);
-  --color-sage-deep: var(--sage-deep);
-  --color-sage-deep-foreground: var(--sage-deep-foreground);
   --color-sand: var(--sand);
   --color-sand-deep: var(--sand-deep);
   --color-canvas: var(--canvas);
@@ -164,8 +162,6 @@
 
   --clay: oklch(0.6400 0.1166 29.93);
   --sage: oklch(0.6481 0.031 168.24);
-  --sage-deep: oklch(0.44 0.04 168.24);
-  --sage-deep-foreground: oklch(1 0 0);
   --sand: oklch(0.9619 0.0045 78.3);
   --sand-deep: oklch(0.8666 0.0116 71.88);
   --canvas: oklch(0.9558 0.0045 78.3);
@@ -329,8 +325,6 @@ html[data-a11y-contrast] {
   --ring: oklch(0.9 0.17 98);
   --clay: oklch(0.9 0.17 98);
   --sage: oklch(1 0 0);
-  --sage-deep: oklch(0 0 0);
-  --sage-deep-foreground: oklch(1 0 0);
   --sand: oklch(0.22 0 0);
   --sand-deep: oklch(0.4 0 0);
   --canvas: oklch(0 0 0);

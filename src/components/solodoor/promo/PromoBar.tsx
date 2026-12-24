@@ -26,7 +26,7 @@ export function PromoBar({ onEnd }: { onEnd: () => void }) {
   }
 
   return (
-    <div className="bg-sage-deep text-sage-deep-foreground">
+    <div className="bg-secondary font-semibold text-secondary-foreground">
       <div className="mx-auto flex min-h-11 flex-wrap items-center justify-center gap-x-5 gap-y-1.5 px-4 py-2 text-center fs-14 leading-[1.3] lg:gap-x-8 lg:fs-16">
         <span>
           <b>{PROMO.percent}% הנחה לרכישה ראשונה</b>, {SELF_INSTALL_ONLY}
@@ -35,7 +35,7 @@ export function PromoBar({ onEnd }: { onEnd: () => void }) {
           type="button"
           onClick={copy}
           aria-label={`העתקת הקוד ${PROMO.code}`}
-          className="inline-flex min-h-7 cursor-pointer items-center gap-2 rounded-[0.3125rem] border border-dashed border-sage-deep-foreground px-3 font-bold tracking-[0.06em]"
+          className="inline-flex min-h-7 cursor-pointer items-center gap-2 rounded-[0.3125rem] border border-dashed border-secondary-foreground px-3 font-bold tracking-[0.06em]"
         >
           <span dir="ltr" aria-live="polite">{copied ? "הקוד הועתק" : PROMO.code}</span>
           {copied && <Icon name="Check" size={14} />}
