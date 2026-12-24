@@ -33,6 +33,8 @@ export interface CartLine {
 interface CartState {
   lines: CartLine[];
   open: boolean;
+  /** The covering whose installation is ticked on the open product page, still without an approved city. Never saved. */
+  installPending?: string | null;
 }
 
 const STORAGE_KEY = "solodoor-cart";
@@ -56,7 +58,7 @@ function withSamplePrices(lines: CartLine[]): CartLine[] {
 }
 
 function set(next: CartState) {
-  state = { ...next, lines: withSamplePrices(next.lines) };
+  state = { ...state, ...next, lines: withSamplePrices(next.lines) };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.lines));
   } catch {
@@ -117,6 +119,24 @@ export const cart = {
     if (placed) lines = lines.map((l) => (l.install ? { ...l, city: placed.city, cityOk: placed.cityOk } : l));
     set({ lines, open: options.open ?? state.open });
     trackAddToCart(added.map((l) => ({ id: l.sku ?? l.id, title: l.title, price: l.price, qty: l.qty })));
+  },
+  /** Puts a covering that is already in the cart, and its installation, in line with the product page. Other lines are added only when missing. */
+  update(id: string, next: CartLine[], options: { open?: boolean } = {}) {
+    const kept = state.lines.filter((l) => l.id !== id && l.parent !== id);
+    const fresh = next.filter((l) => l.id === id || l.parent === id || !kept.some((k) => k.id === l.id));
+    const added = fresh.filter((l) => !state.lines.some((old) => old.id === l.id));
+    const placed = next.find((l) => l.install && l.city);
+    let lines = [...kept, ...fresh];
+    if (placed) lines = lines.map((l) => (l.install ? { ...l, city: placed.city, cityOk: placed.cityOk } : l));
+    set({ lines, open: options.open ?? state.open });
+    if (added.length) trackAddToCart(added.map((l) => ({ id: l.sku ?? l.id, title: l.title, price: l.price, qty: l.qty })));
+  },
+  setInstallPending(id: string | null) {
+    if ((state.installPending ?? null) !== id) set({ ...state, installPending: id });
+  },
+  /** Takes the installation of a covering out and leaves the covering. */
+  removeInstall(id: string) {
+    if (state.lines.some((l) => l.parent === id)) set({ ...state, lines: state.lines.filter((l) => l.parent !== id) });
   },
   setQty(id: string, qty: number) {
     // Metres come in tenths, so the sum is rounded: 2.3 + 1 stays 3.3.

@@ -199,7 +199,9 @@ function GroupList({ groups }: { groups: typeof searchable }) {
 
 /** Cart drawer, opening from the left edge. The pay button hands the cart to the Shopify checkout. */
 export function CartButton() {
-  const { lines, open } = useCart();
+  const { lines, open, installPending } = useCart();
+  // Installation is ticked on the product page behind the cart, but its city is still missing.
+  const cityMissing = lines.some((l) => l.id === installPending) && !lines.some((l) => l.parent === installPending);
   const count = cartCount(lines);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
@@ -330,7 +332,12 @@ export function CartButton() {
                 <span className="fs-18 font-semibold text-foreground">סה"כ</span>
                 <span className="fs-26 leading-none font-bold text-foreground">{formatPrice(cartTotal(lines))}</span>
               </div>
-              {promoTaken && (
+              {cityMissing && (
+                <span className="rounded-md bg-sand px-3.5 py-2.5 fs-15 leading-[1.5] font-semibold text-foreground">
+                  סימנתם התקנה, אבל עוד לא נבחרה עיר. בחרו עיר בדף המוצר, וההתקנה תתווסף לסל.
+                </span>
+              )}
+              {promoTaken && !cityMissing && (
                 <span className="rounded-md bg-sand px-3.5 py-2.5 fs-15 leading-[1.5] font-semibold text-foreground">
                   {lines.some(isInstallLine)
                     ? `הקוד ${PROMO.code} ${SELF_INSTALL_ONLY}, ולכן ההנחה לא תרד בהזמנה עם התקנה.`

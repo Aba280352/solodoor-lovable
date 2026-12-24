@@ -13,7 +13,7 @@ export function ProductBeforeAfter({ surface }: { surface: string }) {
   const c = surface === "door" ? doors : surface === "kitchen" ? kitchen : home;
   if (!c.pairs.length) return null;
   return (
-    <section data-reveal className="overflow-hidden pt-14 pb-16 lg:pt-20 lg:pb-22">
+    <section className="overflow-hidden pt-14 pb-16 lg:pt-20 lg:pb-22">
       <Container>
         <div className="flex flex-col items-center text-center">
           <h2 className="fs-34 leading-[1.1] font-bold tracking-[-0.02em] text-foreground lg:fs-52">{c.title}</h2>

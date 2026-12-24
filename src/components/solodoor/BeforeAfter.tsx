@@ -11,7 +11,6 @@ import { Container, CoverImage } from "./primitives";
 import { HOME_BEFORE_AFTER, HOME_BEFORE_AFTER_DEFAULTS } from "./content/home";
 import { useSection } from "./content/sections";
 import { EF, useEditMark } from "./content/layout";
-import { responsive } from "./responsive";
 
 export interface BeforeAfterPair {
   name: string;
@@ -19,12 +18,6 @@ export interface BeforeAfterPair {
   before: string;
   after: string;
 }
-
-/** Auto-scroll speed in design pixels per second. */
-const SPEED = 35;
-/** Pause after a finger lifts, so a swipe's momentum can finish; mouse drags resume at once. */
-const TOUCH_RESUME_MS = 350;
-const WHEEL_RESUME_MS = 600;
 
 /** Counts 0 -> 1 with an ease-out curve, once the element scrolls into view. */
 function useCountUp<T extends HTMLElement>(duration = 1600) {
@@ -72,52 +65,89 @@ function useCountUp<T extends HTMLElement>(duration = 1600) {
   return { ref, progress };
 }
 
+const PHOTO_SIZES = "(min-width: 1024px) 400px, 84vw";
+/** Smaller moves count as a tap or a click, not as a drag. */
+const DRAG_FROM = 4;
+
+/**
+ * One job. Dragging sideways anywhere on the photo moves the divider and a tap brings it to the finger;
+ * an up or down swipe is left to the browser, so the page scrolls over the photo as usual.
+ */
 function CompareCard({ pair, field }: { pair: BeforeAfterPair; field?: string }) {
   const mark = useEditMark();
   const f = (name: string) => (field ? `${field}.${name}` : "");
   // Share of the frame (measured from the right edge) that shows the "before" photo.
   const [pct, setPct] = useState(50);
+  const drag = useRef<{ x: number; pct: number; moved: boolean } | null>(null);
+
+  const clamp = (value: number) => Math.max(0, Math.min(100, value));
+  const at = (el: HTMLElement, x: number) => {
+    const rect = el.getBoundingClientRect();
+    return clamp(((rect.right - x) / rect.width) * 100);
+  };
 
   return (
-    <div data-card className="me-4 w-72 flex-none overflow-hidden rounded-[0.5rem] border border-border bg-background lg:me-6 lg:w-105">
+    <div data-card className="flex w-[84%] flex-none snap-start flex-col overflow-hidden rounded-[0.5rem] border border-border bg-background lg:w-[calc((100%-3rem)/3)]">
       <div
-        className="relative h-72 overflow-hidden bg-muted select-none lg:h-105"
-      >
-        <CoverImage {...(field ? mark(f("after")) : {})} src={pair.after} sizes="(min-width: 1024px) 420px, 288px" loading="lazy" alt={`${pair.name}, אחרי`} />
-        <span className="absolute inset-y-0 right-0 overflow-hidden" style={{ width: `${pct}%` }}>
-          <img
-            {...(field ? mark(f("before")) : {})}
-            {...responsive(pair.before, "(min-width: 1024px) 420px, 288px")}
-            loading="lazy"
-            alt={`${pair.name}, לפני`}
-            draggable={false}
-            className="pointer-events-none absolute top-0 right-0 block h-full w-72 max-w-none object-cover select-none lg:w-105"
-          />
-        </span>
-        {/* Only this strip moves the slider, so a swipe anywhere else scrolls the carousel. */}
-        <span
-          onPointerDown={(e) => {
-            e.stopPropagation();
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          drag.current = { x: e.clientX, pct, moved: false };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          const dx = e.clientX - d.x;
+          if (!d.moved) {
+            if (Math.abs(dx) < DRAG_FROM) return;
+            d.moved = true;
             e.currentTarget.setPointerCapture(e.pointerId);
-          }}
-          onPointerMove={(e) => {
-            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-            const rect = e.currentTarget.parentElement!.getBoundingClientRect();
-            setPct(Math.max(4, Math.min(96, ((rect.right - e.clientX) / rect.width) * 100)));
-          }}
-          className="absolute inset-y-0 z-1 flex w-12 translate-x-1/2 cursor-ew-resize touch-none items-center justify-center"
-          style={{ right: `${pct}%` }}
-        >
-          <span className="absolute inset-y-0 w-0.5 bg-background" />
-          <span className="relative flex size-10 items-center justify-center gap-0.5 rounded-full bg-background text-foreground shadow-handle">
-            <Icon name="AngleRight" size={13} />
-            <Icon name="AngleLeft" size={13} />
+          }
+          // The mouse carries the divider itself; a finger moves it from where it stands, so it never jumps.
+          setPct(e.pointerType === "mouse" ? at(e.currentTarget, e.clientX) : clamp(d.pct - (dx / e.currentTarget.clientWidth) * 100));
+        }}
+        onPointerUp={(e) => {
+          if (drag.current && !drag.current.moved) setPct(at(e.currentTarget, e.clientX));
+          drag.current = null;
+        }}
+        onPointerCancel={() => (drag.current = null)}
+        onPointerLeave={() => {
+          if (!drag.current?.moved) drag.current = null;
+        }}
+        className="relative aspect-square cursor-ew-resize touch-pan-y overflow-hidden bg-muted select-none"
+      >
+        <CoverImage {...(field ? mark(f("after")) : {})} src={pair.after} sizes={PHOTO_SIZES} loading="lazy" alt={`${pair.name}, אחרי`} />
+        <CoverImage
+          {...(field ? mark(f("before")) : {})}
+          src={pair.before}
+          sizes={PHOTO_SIZES}
+          loading="lazy"
+          alt={`${pair.name}, לפני`}
+          style={{ clipPath: `inset(0 0 0 ${100 - pct}%)` }}
+        />
+        <span className="pointer-events-none absolute inset-y-0 z-1 w-0.5 translate-x-1/2 bg-background" style={{ right: `${pct}%` }}>
+          <span
+            role="slider"
+            tabIndex={0}
+            aria-label={`${pair.name}, כמה מהתמונה מציג את המצב לפני`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(pct)}
+            onKeyDown={(e) => {
+              const step = e.key === "ArrowLeft" ? 5 : e.key === "ArrowRight" ? -5 : 0;
+              if (!step) return;
+              e.preventDefault();
+              setPct((p) => clamp(p + step));
+            }}
+            className="absolute top-1/2 left-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full bg-background text-foreground shadow-handle"
+          >
+            <Icon name="AngleRight" size={14} />
+            <Icon name="AngleLeft" size={14} />
           </span>
         </span>
-        <span className="absolute top-4 right-4 rounded-full bg-foreground px-3.5 py-[0.4375rem] fs-15 font-semibold tracking-[0.1em] text-background">
+        <span className="pointer-events-none absolute top-4 right-4 rounded-full bg-foreground px-3.5 py-[0.4375rem] fs-15 font-semibold tracking-[0.1em] text-background">
           לפני
         </span>
-        <span className="absolute top-4 left-4 rounded-full bg-primary px-3.5 py-[0.4375rem] fs-15 font-semibold tracking-[0.1em] text-primary-foreground">
+        <span className="pointer-events-none absolute top-4 left-4 rounded-full bg-primary px-3.5 py-[0.4375rem] fs-15 font-semibold tracking-[0.1em] text-primary-foreground">
           אחרי
         </span>
       </div>
@@ -129,120 +159,70 @@ function CompareCard({ pair, field }: { pair: BeforeAfterPair; field?: string })
   );
 }
 
-/** Looping carousel: scrolls by itself, and can be swiped (touch) or dragged (mouse) at any time. */
-/** `field` names the list in the editor ("pairs"), so a card's texts and pictures can be clicked there. */
+/**
+ * The jobs in one row: arrows page through them, and a finger swipes the row by the text under the photos
+ * (on a photo, a sideways drag compares). The row stands still, so nothing pulls against the drag.
+ * `field` names the list in the editor ("pairs"), so a card's texts and pictures can be clicked there.
+ */
 export function BeforeAfterCarousel({ pairs, field }: { pairs: BeforeAfterPair[]; field?: string }) {
-  // Three copies of the pairs, so the track can loop endlessly in both directions.
-  const items = [...pairs, ...pairs, ...pairs];
-  const ref = useRef<HTMLDivElement>(null);
-  const hover = useRef(false);
-  const resumeAt = useRef(0);
-  const touching = useRef(false);
-  const drag = useRef<{ x: number; left: number } | null>(null);
-  const [grabbing, setGrabbing] = useState(false);
+  const track = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ index: 0, start: true, end: false, fits: false });
 
-  const measure = () => {
-    const cards = ref.current?.querySelectorAll<HTMLElement>("[data-card]");
-    if (!cards || cards.length < pairs.length + 1) return 0;
-    return Math.abs(cards[pairs.length].offsetLeft - cards[0].offsetLeft);
-  };
-
-  // The page is RTL, so scrollLeft runs from 0 down to negative values. Keep it
-  // inside the middle copy by jumping one set whenever it drifts out.
-  const normalize = () => {
-    const track = ref.current;
-    const set = measure();
-    if (!track || !set) return;
-    if (track.scrollLeft > -set * 0.5) track.scrollLeft -= set;
-    else if (track.scrollLeft < -set * 1.5) track.scrollLeft += set;
+  /** The width of a card with the gap after it. */
+  const step = () => {
+    const cards = track.current?.querySelectorAll<HTMLElement>("[data-card]");
+    if (!cards?.length) return 0;
+    return cards.length > 1 ? Math.abs(cards[1].offsetLeft - cards[0].offsetLeft) : cards[0].offsetWidth;
   };
 
   useEffect(() => {
-    const track = ref.current;
-    if (!track) return;
-    track.scrollLeft = -measure();
-    const onScroll = () => normalize();
-    track.addEventListener("scroll", onScroll, { passive: true });
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return () => track.removeEventListener("scroll", onScroll);
-    }
-
-    let last: number | null = null;
-    let pos = track.scrollLeft;
-    let raf = 0;
-    const tick = (now: number) => {
-      // "Stop animations" holds the track still; it can still be swiped or dragged.
-      const idle = !touching.current && now >= resumeAt.current && !hover.current && !drag.current && !motionStopped();
-      if (last !== null && idle) {
-        const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
-        pos -= SPEED * scale * ((now - last) / 1000);
-        track.scrollLeft = pos;
-        pos = track.scrollLeft;
-      } else {
-        pos = track.scrollLeft;
-      }
-      last = now;
-      raf = requestAnimationFrame(tick);
+    const el = track.current;
+    if (!el) return;
+    const read = () => {
+      // The page is RTL, so scrollLeft runs from 0 down to negative values.
+      const pos = Math.abs(el.scrollLeft);
+      const max = el.scrollWidth - el.clientWidth;
+      const end = pos >= max - 4;
+      const next = { index: end ? pairs.length - 1 : Math.round(pos / (step() || 1)), start: pos <= 4, end, fits: max <= 4 };
+      setView((v) => (v.index === next.index && v.start === next.start && v.end === next.end && v.fits === next.fits ? v : next));
     };
-    raf = requestAnimationFrame(tick);
+    read();
+    el.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
     return () => {
-      cancelAnimationFrame(raf);
-      track.removeEventListener("scroll", onScroll);
+      el.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pairs.length]);
 
-  const pauseFor = (ms: number) => {
-    resumeAt.current = performance.now() + ms;
-  };
+  const page = (dir: 1 | -1) => track.current?.scrollBy({ left: -dir * step(), behavior: motionStopped() ? "auto" : "smooth" });
+
+  const arrow =
+    "inline-flex size-12 flex-none cursor-pointer items-center justify-center rounded-full bg-secondary p-0 text-secondary-foreground transition-opacity duration-240 ease-standard disabled:cursor-default disabled:opacity-35";
 
   return (
-    <div
-      ref={ref}
-      onMouseEnter={() => (hover.current = true)}
-      onMouseLeave={() => (hover.current = false)}
-      onTouchStart={() => (touching.current = true)}
-      onTouchEnd={() => {
-        touching.current = false;
-        pauseFor(TOUCH_RESUME_MS);
-      }}
-      onTouchCancel={() => {
-        touching.current = false;
-        pauseFor(TOUCH_RESUME_MS);
-      }}
-      onWheel={() => pauseFor(WHEEL_RESUME_MS)}
-      onPointerDown={(e) => {
-        if (e.pointerType !== "mouse" || e.button !== 0) return;
-        drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft };
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setGrabbing(true);
-      }}
-      onPointerMove={(e) => {
-        if (!drag.current) return;
-        e.currentTarget.scrollLeft = drag.current.left - (e.clientX - drag.current.x);
-      }}
-      onPointerUp={() => {
-        if (!drag.current) return;
-        drag.current = null;
-        // The cursor is still over the track; ignore it until it leaves and comes back.
-        hover.current = false;
-        setGrabbing(false);
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-        setGrabbing(false);
-      }}
-      className={cn(
-        "scrollbar-none mt-10 w-full touch-pan-x overflow-x-auto overflow-y-hidden select-none lg:mt-14",
-        grabbing ? "cursor-grabbing" : "cursor-grab",
-      )}
-    >
-      <div className="flex w-max items-stretch">
-        {items.map((pair, i) => (
-          <CompareCard key={i} pair={pair} field={field && `${field}.${i % pairs.length}`} />
+    <Container className="mt-10 lg:mt-14">
+      <div ref={track} className="scrollbar-none -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overflow-y-hidden px-5 lg:mx-0 lg:scroll-px-0 lg:gap-6 lg:px-0">
+        {pairs.map((pair, i) => (
+          <CompareCard key={i} pair={pair} field={field && `${field}.${i}`} />
         ))}
       </div>
-    </div>
+      {!view.fits && (
+        <div className="mt-6 flex items-center justify-center gap-5">
+          <button type="button" aria-label="העבודה הקודמת" disabled={view.start} onClick={() => page(-1)} className={arrow}>
+            <Icon name="AngleRight" size={16} />
+          </button>
+          <span className="flex items-center gap-2 lg:hidden" aria-hidden="true">
+            {pairs.map((_, i) => (
+              <span key={i} className={cn("size-2 rounded-full transition-colors duration-240", i === view.index ? "bg-foreground" : "bg-sand-deep")} />
+            ))}
+          </span>
+          <button type="button" aria-label="העבודה הבאה" disabled={view.end} onClick={() => page(1)} className={arrow}>
+            <Icon name="AngleLeft" size={16} />
+          </button>
+        </div>
+      )}
+    </Container>
   );
 }
 

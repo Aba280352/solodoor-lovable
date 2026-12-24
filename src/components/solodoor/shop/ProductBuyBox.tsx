@@ -1,11 +1,11 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 import { Icon } from "../Icon";
-import { SAMPLE_EXTRA_PRICE, cart, type CartLine } from "./cart";
+import { SAMPLE_EXTRA_PRICE, cart, useCart, type CartLine } from "./cart";
 import { INSTALL_CITY_BAD, INSTALL_CITY_EMPTY, INSTALL_CITY_UNKNOWN, INSTALL_DAYS, checkInstallCity } from "./install-areas";
 import { INSTALL_SKU, installPrices, splitSides } from "./install-pricing";
 import { InstallAskLink, InstallCityField } from "./InstallCityField";
@@ -196,8 +196,24 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
 
   const productTitle = isWallpaper ? `טפט ${product.title}` : product.title;
 
+  const mainId = [product.handle, application?.slug, variant?.variant_key, size?.size_key].filter(Boolean).join(":");
+
+  /** The installation of this covering: one line per kind of door, the quantity is the number of doors. */
+  function installLines(sides: number): CartLine[] {
+    if (!installation || !installAddon) return [];
+    const doors = splitSides(sides, doubleChoice ?? Infinity);
+    const place = { note: productTitle, image: null, parent: mainId, city: installCity.trim(), cityOk: true };
+    const result: CartLine[] = [];
+    if (doors.doubles) {
+      result.push({ id: `${mainId}:install-double`, title: "התקנה: דלת עם שני צדדים", price: doublePrice, qty: doors.doubles, install: "double", sku: isDesigned ? INSTALL_SKU.designedDouble : INSTALL_SKU.double, ...place });
+    }
+    if (doors.singles) {
+      result.push({ id: `${mainId}:install-single`, title: "התקנה: דלת עם צד אחד", price: singlePrice, qty: doors.singles, install: "single", sku: isDesigned ? INSTALL_SKU.designedSingle : INSTALL_SKU.single, ...place });
+    }
+    return result;
+  }
+
   function lines(): CartLine[] {
-    const mainId = [product.handle, application?.slug, variant?.variant_key, size?.size_key].filter(Boolean).join(":");
     const result: CartLine[] = [
       {
         id: mainId,
@@ -211,16 +227,7 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
         min: perMeter ? min : undefined,
       },
     ];
-    if (installation && installAddon) {
-      // The installation belongs to this covering: one line per kind of door, the quantity is the number of doors.
-      const place = { note: productTitle, image: null, parent: mainId, city: installCity.trim(), cityOk: true };
-      if (split.doubles) {
-        result.push({ id: `${mainId}:install-double`, title: "התקנה: דלת עם שני צדדים", price: doublePrice, qty: split.doubles, install: "double", sku: isDesigned ? INSTALL_SKU.designedDouble : INSTALL_SKU.double, ...place });
-      }
-      if (split.singles) {
-        result.push({ id: `${mainId}:install-single`, title: "התקנה: דלת עם צד אחד", price: singlePrice, qty: split.singles, install: "single", sku: isDesigned ? INSTALL_SKU.designedSingle : INSTALL_SKU.single, ...place });
-      }
-    }
+    result.push(...installLines(qty));
     if (stripAddon) {
       result.push({ id: `${product.handle}:${stripAddon.slug}`, title: `עיצוב פסים: ${stripAddon.title}`, note: productTitle, image: catalogImage(stripAddon.image_path), price: stripAddon.price, qty });
     }
@@ -244,6 +251,35 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
   // The reason the order cannot go on, shown under the buttons as well as at the field.
   const cityStop = installBlocked && cityStopped ? (cityStatus === "bad" ? INSTALL_CITY_BAD : cityStatus === "unknown" ? INSTALL_CITY_UNKNOWN : INSTALL_CITY_EMPTY) : null;
 
+  // Installation ticked after the covering went into the cart: it joins it there as soon as the city is approved,
+  // so the cart never offers the self-installation coupon on a door that is to be installed.
+  const { lines: cartLines } = useCart();
+  const joined = useRef<string | null>(null);
+  useEffect(() => {
+    if (!installation || !installAddon || cityStatus !== "ok") return;
+    const inCart = cartLines.find((l) => l.id === mainId);
+    if (!inCart || cartLines.some((l) => l.parent === mainId)) return;
+    cart.update(mainId, [inCart, ...installLines(inCart.qty)]);
+    joined.current = mainId;
+    // Only ticking the box or approving the city does this, not every later change on the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [installation, cityStatus]);
+
+  // Ticked without a city yet: the cart says so instead of offering the coupon.
+  const installPending = installBlocked ? mainId : null;
+  useEffect(() => {
+    if (!installPending) return;
+    cart.setInstallPending(installPending);
+    return () => cart.setInstallPending(null);
+  }, [installPending]);
+
+  function changeInstallation(on: boolean) {
+    setInstallation(on);
+    if (on) return;
+    cart.removeInstall(mainId);
+    joined.current = null;
+  }
+
   function addToCart(open: boolean) {
     if (stock === "out_of_stock") return;
     if (installBlocked) {
@@ -254,7 +290,10 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
       cityInput.current?.scrollIntoView({ block: "center" });
       return;
     }
-    cart.add(lines(), { open });
+    // The covering is there already and only the installation joined it: bring the cart in line, do not order it twice.
+    if (joined.current === mainId && cartLines.some((l) => l.id === mainId)) cart.update(mainId, lines(), { open });
+    else cart.add(lines(), { open });
+    joined.current = null;
     setAdded(true);
     window.setTimeout(() => setAdded(false), 2400);
   }
@@ -424,7 +463,7 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
           </span>
           <CheckRow
             checked={installation}
-            onChange={setInstallation}
+            onChange={changeInstallation}
             title={<EF f="checkTitle">{t.checkTitle}</EF>}
             text={<EF f="checkText" inline={false}>{fill(t.checkText)}</EF>}
             price={`+${formatPrice(installTotal)}`}
