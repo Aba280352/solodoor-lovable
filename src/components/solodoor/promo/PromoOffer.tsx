@@ -93,11 +93,11 @@ export function PromoOffer() {
       <DialogTrigger
         dir="rtl"
         aria-label={`${PROMO.percent}% הנחה לרכישה ראשונה, לקבלת הקוד`}
-        className="fixed right-1 bottom-20 z-40 flex size-18 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full bg-primary font-sans text-primary-foreground shadow-handle transition-transform duration-240 ease-standard hover:scale-105 lg:right-3 lg:bottom-24 lg:size-20"
+        className="fixed right-4 bottom-20 z-40 flex size-12 cursor-pointer flex-col items-center justify-center gap-px rounded-full bg-primary font-sans text-primary-foreground shadow-handle transition-transform duration-240 ease-standard hover:scale-105 lg:right-6 lg:bottom-24 lg:size-14"
       >
-        <Icon name="Gift" size={24} />
-        <span className="text-[1.0625rem] leading-none font-bold lg:text-[1.125rem]">{PROMO.percent}%</span>
-        <span className="text-[0.8125rem] leading-none font-bold lg:text-[0.875rem]">הנחה</span>
+        <Icon name="Gift" size={16} />
+        <span className="text-[0.75rem] leading-none font-bold lg:text-[0.875rem]">{PROMO.percent}%</span>
+        <span className="text-[0.625rem] leading-none font-bold lg:text-[0.6875rem]">הנחה</span>
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
