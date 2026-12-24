@@ -11,6 +11,7 @@ import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { WhatsAppFloat } from "./WhatsAppFloat";
 import { AccessibilityWidget } from "./accessibility/AccessibilityWidget";
+import { PromoOffer } from "./promo/PromoOffer";
 import { QuizProvider } from "./quiz-context";
 
 /** Everything every page shares: promo strip, header, footer, the quiz, the floating buttons and the motion hooks. */
@@ -30,6 +31,7 @@ export function PageShell({ children }: { children: ReactNode }) {
         <SiteFooter />
       </div>
       <QuizDialog />
+      <PromoOffer />
       <WhatsAppFloat />
       <AccessibilityWidget />
     </QuizProvider>

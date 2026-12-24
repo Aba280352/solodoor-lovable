@@ -8,6 +8,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { adClickId } from "@/lib/tracking";
 
+import { PROMO, promoClaimed } from "../promo/promo";
 import { isInstallLine, type CartLine } from "./cart";
 
 /** The Shopify store that takes the payment. */
@@ -102,6 +103,8 @@ export async function checkoutUrl(lines: CartLine[], termsVersion?: string): Pro
   // A visitor who came from a Google ad: the click id goes with the order so the purchase is credited to the ad.
   const gclid = adClickId();
   if (gclid) attributes.set("attributes[gclid]", gclid);
+  // A visitor who took the coupon code finds it already filled in at the checkout.
+  if (promoClaimed()) attributes.set("discount", PROMO.code);
   const query = attributes.toString();
   return query ? `${url}?${query}` : url;
 }

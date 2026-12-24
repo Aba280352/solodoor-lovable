@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { Icon } from "./Icon";
 import { styleMenu, useMenu } from "./data";
+import { PROMO, usePromoClaimed } from "./promo/promo";
 import { cart, cartCount, cartTotal, isInstallLine, isLockedLine, useCart } from "./shop/cart";
 import { CheckoutError, checkoutUrl } from "./shop/checkout";
 import { INSTALL_CITY_EMPTY } from "./shop/install-areas";
@@ -202,6 +203,7 @@ export function CartButton() {
   const count = cartCount(lines);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const promoTaken = usePromoClaimed();
   // Ticked anew for every order: paying is allowed only after agreeing to the terms.
   const [agreed, setAgreed] = useState(false);
   // Installation exists only in the service areas: the city chosen with it must be inside one, or the order does not go to pay.
@@ -328,6 +330,11 @@ export function CartButton() {
                 <span className="fs-18 font-semibold text-foreground">סה"כ</span>
                 <span className="fs-26 leading-none font-bold text-foreground">{formatPrice(cartTotal(lines))}</span>
               </div>
+              {promoTaken && (
+                <span className="rounded-md bg-sand px-3.5 py-2.5 fs-15 leading-[1.5] font-semibold text-foreground">
+                  הקוד {PROMO.code} שמור לכם: {PROMO.percent}% הנחה על המוצרים תרד בקופה.
+                </span>
+              )}
               <span className="fs-14 leading-[1.5] text-foreground">
                 המשלוח מחושב בקופה. התשלום בעמוד מאובטח. בתשלום נשמרת מסגרת האשראי בלבד, והחיוב מתבצע אחרי שנאשר את זמינות החומר ומועד
                 האספקה. הזמנה שלא תאושר תבוטל, והמסגרת תשוחרר.

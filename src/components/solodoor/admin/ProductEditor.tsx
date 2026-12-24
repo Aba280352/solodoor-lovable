@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useBlocker } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,7 +82,17 @@ function ImageSlot({
           הסרה
         </button>
       )}
-      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && onPick(e.target.files[0])} />
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onPick(file);
+          e.target.value = ""; // so the same file can be picked again
+        }}
+      />
     </div>
   );
 }
@@ -90,6 +100,8 @@ function ImageSlot({
 /** Edits one product: its words, prices, photos and whether it is shown; then brings Shopify up to date. */
 export function ProductEditor({ handle }: { handle: string }) {
   const [data, setData] = useState<AdminProductData | null>(null);
+  // The product as the database has it. Every edit makes a new `data`, so the two differ as long as something is unsaved.
+  const [saved, setSaved] = useState<AdminProductData | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [sync, setSync] = useState<SyncResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,9 +110,21 @@ export function ProductEditor({ handle }: { handle: string }) {
   const [newVariantKeys, setNewVariantKeys] = useState<string[]>([]);
   const galleryInput = useRef<HTMLInputElement>(null);
 
+  const load = (fresh: AdminProductData) => {
+    setData(fresh);
+    setSaved(fresh);
+  };
+  const dirty = data !== saved || newGallery.length > 0 || newVariantKeys.length > 0;
+
+  // Leaving with unsaved changes (new photos included) asks first.
+  useBlocker({
+    shouldBlockFn: () => dirty && !window.confirm("יש שינויים שלא נשמרו, והם יימחקו. לצאת בכל זאת?"),
+    enableBeforeUnload: () => dirty,
+  });
+
   useEffect(() => {
     fetchAdminProduct(handle)
-      .then((d) => (d ? setData(d) : setStatus("המוצר לא נמצא.")))
+      .then((d) => (d ? load(d) : setStatus("המוצר לא נמצא.")))
       .catch((e: Error) => setStatus(e.message));
   }, [handle]);
 
@@ -110,12 +134,15 @@ export function ProductEditor({ handle }: { handle: string }) {
   const isDoor = product.product_type === "designed_door";
   const isRug = product.product_type === "pvc_rug";
 
-  const setProduct = (patch: Partial<AdminProductData["product"]>) => setData({ ...data, product: { ...product, ...patch } });
+  // Each edit starts from the latest state, not from the one on screen when it began: an upload takes seconds,
+  // and what was typed meanwhile must not be lost when it ends.
+  const edit = (change: (d: AdminProductData) => Partial<AdminProductData>) => setData((d) => d && { ...d, ...change(d) });
+  const setProduct = (patch: Partial<AdminProductData["product"]>) => edit((d) => ({ product: { ...d.product, ...patch } }));
   const setPa = (slug: string, patch: Partial<AdminProductApplication>) =>
-    setData({ ...data, productApplications: productApplications.map((pa) => (pa.application_slug === slug ? { ...pa, ...patch } : pa)) });
-  const setImage = (id: number, patch: Partial<AdminProductImage>) => setData({ ...data, images: images.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
+    edit((d) => ({ productApplications: d.productApplications.map((pa) => (pa.application_slug === slug ? { ...pa, ...patch } : pa)) }));
+  const setImage = (id: number, patch: Partial<AdminProductImage>) => edit((d) => ({ images: d.images.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
   const setVariant = (key: string, patch: Partial<AdminProductVariant>) =>
-    setData({ ...data, variants: variants.map((v) => (v.variant_key === key ? { ...v, ...patch } : v)) });
+    edit((d) => ({ variants: d.variants.map((v) => (v.variant_key === key ? { ...v, ...patch } : v)) }));
 
   const upload = async (file: File, apply: (url: string) => void) => {
     setBusy(true);
@@ -133,7 +160,7 @@ export function ProductEditor({ handle }: { handle: string }) {
   const setKindImage = (kind: AdminProductImage["kind"], url: string | null) => {
     const existing = imageOf(kind);
     if (existing) setImage(existing.id, { image_path: url });
-    else if (url) setData({ ...data, images: [...images, { id: -Date.now(), product_handle: product.handle, kind, sort_order: 0, image_path: url, alt: null }] });
+    else if (url) edit((d) => ({ images: [...d.images, { id: -Date.now(), product_handle: product.handle, kind, sort_order: 0, image_path: url, alt: null }] }));
   };
 
   const save = async () => {
@@ -227,7 +254,7 @@ export function ProductEditor({ handle }: { handle: string }) {
     setSync(result);
     setStatus(result.ok ? "נשמר באתר ו-Shopify עודכן." : result.message === SYNC_NOT_CONFIGURED ? "נשמר באתר." : "נשמר באתר, אבל Shopify לא עודכן.");
     const fresh = await fetchAdminProduct(product.handle);
-    if (fresh) setData(fresh);
+    if (fresh) load(fresh);
     setBusy(false);
   };
 
@@ -247,12 +274,14 @@ export function ProductEditor({ handle }: { handle: string }) {
     setData({ ...data, variants: variants.filter((v) => v.variant_key !== key) });
   };
 
+  /** Shopify is updated from the database, so unsaved changes are saved first: reloading over them would bring the old photos back. */
   const resync = async () => {
+    if (dirty) return save();
     setBusy(true);
     const result = await syncProduct(product.handle);
     setSync(result);
     const fresh = await fetchAdminProduct(product.handle);
-    if (fresh) setData(fresh);
+    if (fresh) load(fresh);
     setBusy(false);
   };
 
@@ -412,7 +441,7 @@ export function ProductEditor({ handle }: { handle: string }) {
                     path={i.image_path}
                     label="גלריה"
                     busy={busy}
-                    onPick={(file) => upload(file, (url) => (i.id > 0 ? setImage(i.id, { image_path: url }) : setNewGallery(newGallery.map((g) => (g.id === i.id ? { ...g, image_path: url } : g)))))}
+                    onPick={(file) => upload(file, (url) => (i.id > 0 ? setImage(i.id, { image_path: url }) : setNewGallery((list) => list.map((g) => (g.id === i.id ? { ...g, image_path: url } : g)))))}
                     onClear={() => (i.id > 0 ? setImage(i.id, { image_path: null }) : setNewGallery(newGallery.filter((g) => g.id !== i.id)))}
                   />
                 ))}
@@ -570,12 +599,21 @@ export function ProductEditor({ handle }: { handle: string }) {
             <p className={cn("fs-14", data.sync && !data.sync.ok ? "font-semibold text-destructive" : "text-foreground")}>{syncLabel(data.sync?.ok, data.sync?.synced_at)}</p>
             {data.sync?.message && data.sync.message !== SYNC_NOT_CONFIGURED && <p className="fs-13 leading-[1.5] text-foreground/70">{data.sync.message}</p>}
             <Button type="button" variant="outline" size="sm" disabled={busy} className="self-start" onClick={resync}>
-              סנכרון עכשיו
+              {dirty ? "שמירה וסנכרון" : "סנכרון עכשיו"}
             </Button>
             <p className="fs-13 leading-[1.5] text-foreground/70">מזהה המוצר ב-Shopify: {product.handle}</p>
           </Card>
         </aside>
       </div>
+
+      {dirty && (
+        <div role="status" className="sticky bottom-4 z-30 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-foreground px-5 py-4 text-background shadow-menu">
+          <span className="fs-16 leading-[1.5] font-semibold">יש שינויים שעוד לא נשמרו. תמונות חדשות יופיעו באתר רק אחרי שמירה.</span>
+          <Button type="button" size="sm" disabled={busy} onClick={save}>
+            {busy ? "רגע…" : "שמירה ועדכון Shopify"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
