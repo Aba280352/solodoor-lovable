@@ -11,8 +11,12 @@ export function PromoBar({ onEnd }: { onEnd: () => void }) {
   const [copied, setCopied] = useState(false);
   // Counted in the browser only; until then zeros hold the place.
   const seconds = Math.floor((left ?? 0) / 1000);
-  const days = Math.floor(seconds / 86_400);
-  const clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60].map(two).join(":");
+  const units: [string, number][] = [
+    ["ימים", Math.floor(seconds / 86_400)],
+    ["שעות", Math.floor(seconds / 3600) % 24],
+    ["דקות", Math.floor(seconds / 60) % 60],
+    ["שניות", seconds % 60],
+  ];
 
   async function copy() {
     claimPromo();
@@ -26,24 +30,31 @@ export function PromoBar({ onEnd }: { onEnd: () => void }) {
   }
 
   return (
-    <div className="bg-secondary font-semibold text-secondary-foreground">
-      <div className="mx-auto flex min-h-11 flex-wrap items-center justify-center gap-x-5 gap-y-1.5 px-4 py-2 text-center fs-14 leading-[1.3] lg:gap-x-8 lg:fs-16">
-        <span>
-          <b>{PROMO.percent}% הנחה לרכישה ראשונה</b>, {SELF_INSTALL_ONLY}
-        </span>
-        <button
-          type="button"
-          onClick={copy}
-          aria-label={`העתקת הקוד ${PROMO.code}`}
-          className="inline-flex min-h-7 cursor-pointer items-center gap-2 rounded-[0.3125rem] border border-dashed border-secondary-foreground px-3 font-bold tracking-[0.06em]"
-        >
-          <span dir="ltr" aria-live="polite">{copied ? "הקוד הועתק" : PROMO.code}</span>
-          {copied && <Icon name="Check" size={14} />}
-        </button>
-        <span role="timer" aria-label="הזמן שנשאר למבצע" className="inline-flex items-center gap-1.5 tabular-nums">
-          <span>{left === null ? "00" : days} ימים</span>
-          <span dir="ltr">{clock}</span>
-        </span>
+    <div className="bg-secondary text-secondary-foreground">
+      <div className="mx-auto flex flex-col items-center justify-center gap-x-8 gap-y-2 px-4 py-2 lg:min-h-14 lg:flex-row">
+        <div className="flex items-center gap-3 lg:gap-5">
+          <span className="flex flex-col leading-[1.25] lg:flex-row lg:items-baseline lg:gap-2">
+            <b className="fs-16 lg:fs-18">{PROMO.percent}% הנחה לרכישה ראשונה</b>
+            <span className="fs-14 font-semibold lg:fs-16">{SELF_INSTALL_ONLY}</span>
+          </span>
+          <button
+            type="button"
+            onClick={copy}
+            aria-label={`העתקת הקוד ${PROMO.code}`}
+            className="inline-flex min-h-9 flex-none cursor-pointer items-center gap-2 rounded-md border border-dashed border-secondary-foreground px-3 fs-16 font-bold tracking-[0.08em] lg:px-4 lg:fs-18"
+          >
+            <span dir="ltr" aria-live="polite">{copied ? "הקוד הועתק" : PROMO.code}</span>
+            {copied && <Icon name="Check" size={14} />}
+          </button>
+        </div>
+        <div role="timer" aria-label="הזמן שנשאר למבצע" className="flex items-center gap-1.5 lg:gap-2">
+          {units.map(([label, value]) => (
+            <span key={label} className="inline-flex items-center gap-1.5 rounded-md bg-foreground/20 px-2.5 py-1 leading-[1.2] lg:px-3">
+              <span className="fs-14 font-semibold">{label}</span>
+              <span dir="ltr" className="min-w-[1.35em] text-center fs-16 font-bold tabular-nums lg:fs-18">{two(value)}</span>
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );
