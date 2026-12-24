@@ -19,6 +19,7 @@ import { QuantityCalculator } from "../QuantityCalculator";
 /** Metres are sold to the nearest ten centimetres. */
 const METRE_PRECISION = 0.1;
 import { DOOR_SIZE_TEXT, STOCK_LABELS, catalogImage, formatPrice, type Addon, type Application, type ProductData, type ProductVariant } from "./catalog";
+import { PROMO, SELF_INSTALL_ONLY, claimPromo, promoPrice, usePromoActive } from "../promo/promo";
 import { WHATSAPP_MESSAGE, whatsappHref } from "../whatsapp";
 import { responsive } from "../responsive";
 
@@ -189,6 +190,10 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
     (installation && installAddon ? installTotal : 0);
   const total = unitPrice * qty + extras;
 
+  // The coupon covers everything but an order with installation, so ticking it brings the regular price back.
+  const promoRuns = usePromoActive() && stock !== "out_of_stock";
+  const promo = promoRuns && !installation;
+
   const productTitle = isWallpaper ? `טפט ${product.title}` : product.title;
 
   function lines(): CartLine[] {
@@ -249,16 +254,41 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
       cityInput.current?.scrollIntoView({ block: "center" });
       return;
     }
+    // The price shown is the one with the code, so the code goes along to the checkout.
+    if (promo) claimPromo();
     cart.add(lines(), { open });
     setAdded(true);
     window.setTimeout(() => setAdded(false), 2400);
   }
 
+  const addButton = (className: string) => (
+    <Button type="button" onClick={() => addToCart(false)} className={className}>
+      <span>{added ? "נוסף לסל" : "הוספה לסל"}</span>
+      <Icon name={added ? "Check" : "ShoppingCart"} size={18} />
+    </Button>
+  );
+
   return (
     <div className="flex flex-col gap-6 text-right">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="fs-34 leading-none font-bold text-foreground lg:fs-40">{formatPrice(unitPrice)}</span>
+        <span className="fs-34 leading-none font-bold text-foreground lg:fs-40">
+          {promo && <span className="sr-only">מחיר עם הקוד: </span>}
+          {formatPrice(promo ? promoPrice(unitPrice) : unitPrice)}
+        </span>
+        {promo && (
+          <span className="fs-20 leading-none text-foreground lg:fs-22">
+            <span className="sr-only">מחיר רגיל: </span>
+            <s>{formatPrice(unitPrice)}</s>
+          </span>
+        )}
         <span className="fs-17 font-medium text-foreground lg:fs-18">{unitLabel}</span>
+        {promoRuns && (
+          <span className="mt-1.5 w-full fs-16 leading-[1.5] font-semibold text-foreground">
+            {promo
+              ? `${PROMO.percent}% הנחה עם הקוד ${PROMO.code} לרכישה ראשונה, ${SELF_INSTALL_ONLY}.`
+              : `הקוד ${PROMO.code} ${SELF_INSTALL_ONLY}, ולכן מוצג כאן המחיר הרגיל.`}
+          </span>
+        )}
         <span className="w-full fs-15 text-foreground">המחיר לחומר בלבד, כולל מע"מ.</span>
       </div>
 
@@ -329,7 +359,7 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
 
       <div className="flex flex-col gap-2.5">
         <span className="fs-16 font-bold text-foreground lg:fs-17">{qtyLabel}</span>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-stretch gap-3">
           <Stepper
             value={qty}
             min={min}
@@ -342,14 +372,15 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
             }}
             label={qtyLabel}
           />
-          {(perSide || (isWallpaper && application)) && (
-            <span className="max-w-[34ch] fs-15 leading-[1.5] text-foreground">
-              {perSide
-                ? `יחידה אחת מכסה צד אחד של דלת, ${DOOR_SIZE_TEXT}.`
-                : `רוחב הגליל ${application?.roll_width_cm} ס"מ. מינימום הזמנה ${min} מטר. אפשר להקליד כל כמות, למשל 2.3 או 2.7 מטר.`}
-            </span>
-          )}
+          {stock !== "out_of_stock" && addButton("min-w-0 flex-1 px-4 py-3")}
         </div>
+        {(perSide || (isWallpaper && application)) && (
+          <span className="fs-15 leading-[1.5] text-pretty text-foreground">
+            {perSide
+              ? `יחידה אחת מכסה צד אחד של דלת, ${DOOR_SIZE_TEXT}.`
+              : `רוחב הגליל ${application?.roll_width_cm} ס"מ. מינימום הזמנה ${min} מטר. אפשר להקליד כל כמות, למשל 2.3 או 2.7 מטר.`}
+          </span>
+        )}
         {perMeter && (
           <QuantityCalculator
             rollWidthCm={application?.roll_width_cm}
@@ -554,8 +585,9 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
       <div className="flex flex-col gap-3 border-t border-border pt-5">
         <div className="flex items-baseline justify-between">
           <span className="fs-18 font-semibold text-foreground">סה"כ</span>
-          <span className="fs-28 leading-none font-bold text-foreground" aria-live="polite">
-            {formatPrice(total)}
+          <span className="flex items-baseline gap-2.5" aria-live="polite">
+            {promo && <s className="fs-18 leading-none text-foreground">{formatPrice(total)}</s>}
+            <span className="fs-28 leading-none font-bold text-foreground">{formatPrice(promo ? promoPrice(total) : total)}</span>
           </span>
         </div>
         {stock === "out_of_stock" ? (
@@ -567,10 +599,7 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
           </Button>
         ) : (
           <>
-            <Button type="button" onClick={() => addToCart(false)} className="w-full py-4">
-              <span>{added ? "נוסף לסל" : "הוספה לסל"}</span>
-              <Icon name={added ? "Check" : "ShoppingCart"} size={18} />
-            </Button>
+            {addButton("w-full py-4")}
             {cityStop && (
               <span role="alert" className="flex flex-col gap-2 rounded-md border border-destructive bg-destructive/8 px-3.5 py-3 fs-15 leading-[1.5] font-bold text-destructive">
                 {cityStop}

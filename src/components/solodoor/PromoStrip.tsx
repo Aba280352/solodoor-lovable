@@ -1,8 +1,22 @@
+import { useEffect, useState } from "react";
+
 import { Icon } from "./Icon";
 import { usePromoItems } from "./content/nav";
 import { promoItems } from "./data";
+import { PromoBar } from "./promo/PromoBar";
+import { usePromoActive } from "./promo/promo";
 
+/** The strip above the header: the running offer while there is one, the regular messages otherwise. */
 export function PromoStrip() {
+  const active = usePromoActive();
+  const [ended, setEnded] = useState(false);
+  // Inside the admin's editor the regular messages are shown, so they can still be edited.
+  const [editor, setEditor] = useState(false);
+  useEffect(() => setEditor(window.self !== window.top), []);
+  return active && !ended && !editor ? <PromoBar onEnd={() => setEnded(true)} /> : <MessageStrip />;
+}
+
+function MessageStrip() {
   // The messages (editable in the admin) repeated four times, so the marquee loops without a seam.
   const items = usePromoItems(promoItems);
   const loop = [...items, ...items, ...items, ...items];

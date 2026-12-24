@@ -6,7 +6,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "
 
 import { Icon } from "../Icon";
 import { responsive } from "../responsive";
-import { PROMO, claimPromo, markPromoSeen, msUntilPopup, promoActive, promoSeen } from "./promo";
+import { PROMO, SELF_INSTALL_ONLY, claimPromo, markPromoSeen, msUntilPopup, promoActive, promoSeen } from "./promo";
 
 const UNITS = [
   { label: "ימים", ms: 86_400_000, wrap: Infinity },
@@ -92,7 +92,7 @@ export function PromoOffer() {
     <Dialog open={open} onOpenChange={change}>
       <DialogTrigger
         dir="rtl"
-        aria-label={`${PROMO.percent}% הנחה לרכישה ראשונה, לקבלת הקוד`}
+        aria-label={`${PROMO.percent}% הנחה לרכישה ראשונה, ${SELF_INSTALL_ONLY}, לקבלת הקוד`}
         className="fixed right-4 bottom-20 z-40 flex size-12 cursor-pointer flex-col items-center justify-center gap-px rounded-full bg-primary font-sans text-primary-foreground shadow-handle transition-transform duration-240 ease-standard hover:scale-105 lg:right-6 lg:bottom-24 lg:size-14"
       >
         <Icon name="Gift" size={16} />
@@ -128,6 +128,7 @@ export function PromoOffer() {
             <DialogTitle className="flex flex-col items-center gap-1.5 font-bold text-foreground">
               <span className="fs-62 leading-none tracking-[-0.02em] text-clay lg:fs-80">{PROMO.percent}% הנחה</span>
               <span className="fs-24 leading-[1.2] text-balance lg:fs-28">על הרכישה הראשונה באתר</span>
+              <span className="fs-18 leading-[1.3] lg:fs-20">{SELF_INSTALL_ONLY}</span>
             </DialogTitle>
           </div>
 
@@ -165,7 +166,7 @@ export function PromoOffer() {
           </Button>
 
           <span className="fs-13 leading-[1.5] text-pretty text-foreground">
-            בתוקף עד 31.1.2027, שימוש אחד ללקוח, בהזמנה באתר. ההנחה על מחיר המוצרים ולא על התקנה ומשלוח.
+            בתוקף עד 31.1.2027, שימוש אחד ללקוח, בהזמנה באתר. ההנחה על מחיר המוצרים, להתקנה עצמית בלבד. לא חלה על הזמנה עם התקנה ועל המשלוח.
           </span>
         </div>
       </DialogContent>

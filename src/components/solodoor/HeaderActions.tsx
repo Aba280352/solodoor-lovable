@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { Icon } from "./Icon";
 import { styleMenu, useMenu } from "./data";
-import { PROMO, usePromoClaimed } from "./promo/promo";
+import { PROMO, SELF_INSTALL_ONLY, promoPrice, usePromoClaimed } from "./promo/promo";
 import { cart, cartCount, cartTotal, isInstallLine, isLockedLine, useCart } from "./shop/cart";
 import { CheckoutError, checkoutUrl } from "./shop/checkout";
 import { INSTALL_CITY_EMPTY } from "./shop/install-areas";
@@ -332,7 +332,9 @@ export function CartButton() {
               </div>
               {promoTaken && (
                 <span className="rounded-md bg-sand px-3.5 py-2.5 fs-15 leading-[1.5] font-semibold text-foreground">
-                  הקוד {PROMO.code} שמור לכם: {PROMO.percent}% הנחה על המוצרים תרד בקופה.
+                  {lines.some(isInstallLine)
+                    ? `הקוד ${PROMO.code} ${SELF_INSTALL_ONLY}, ולכן ההנחה לא תרד בהזמנה עם התקנה.`
+                    : `הקוד ${PROMO.code} שמור לכם, ${SELF_INSTALL_ONLY}. בקופה המחיר ירד ל${formatPrice(promoPrice(cartTotal(lines)))}, לפני משלוח.`}
                 </span>
               )}
               <span className="fs-14 leading-[1.5] text-foreground">

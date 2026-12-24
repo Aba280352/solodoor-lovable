@@ -4,7 +4,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-import { KITCHEN_DOOR_VIDEO } from "../data";
+import { GOOGLE_MARK, KITCHEN_DOOR_VIDEO } from "../data";
+import { business } from "../content/business";
 import { DragRow } from "../DragRow";
 import { Icon } from "../Icon";
 import { Reviews } from "../Reviews";
@@ -454,6 +455,14 @@ export function ProductPage({ data, tab, variant: initialVariant }: { data: Prod
             <div>
               <Pill className="tracking-[0.04em]">{product.style_family}</Pill>
               <h1 className="mt-4 fs-34 leading-[1.08] font-bold tracking-[-0.02em] text-foreground lg:fs-52">{heading}</h1>
+              <Link to="/ביקורות" className="group mt-3 inline-flex items-center gap-2.5 fs-16 leading-none text-foreground lg:fs-17">
+                <img src={GOOGLE_MARK} alt="Google" className="size-5.5" />
+                <b>5.0</b>
+                <span className="fs-18 text-star" aria-hidden="true">
+                  ★★★★★
+                </span>
+                <span className="underline underline-offset-4 transition-colors duration-160 ease-standard group-hover:text-clay">{business.reviewCount} ביקורות בגוגל</span>
+              </Link>
               <p className="mt-4 fs-17 leading-[1.7] text-pretty text-foreground lg:fs-18">
                 {application?.short_description ?? product.short_description}
               </p>

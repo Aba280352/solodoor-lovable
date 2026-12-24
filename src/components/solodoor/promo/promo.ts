@@ -3,7 +3,7 @@
  * The discount itself lives in Shopify under the same code, with the same end date: change both together.
  * After `endsAt` the button, the pop-up and the note in the cart disappear on their own.
  */
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export const PROMO = {
   code: "SOLO2027",
@@ -14,11 +14,39 @@ export const PROMO = {
   opensAfterMs: 30_000,
 };
 
+/** Said wherever the coupon appears: an order with professional installation does not get it. */
+export const SELF_INSTALL_ONLY = "להתקנה עצמית בלבד";
+
+/** A price after the discount. */
+export const promoPrice = (price: number) => Math.round(price * (100 - PROMO.percent)) / 100;
+
 const SEEN_KEY = "solodoor-promo-seen";
 const CLAIMED_KEY = "solodoor-promo-claimed";
 const ARRIVED_KEY = "solodoor-promo-arrived";
 
 export const promoActive = () => Date.now() < PROMO.endsAt;
+
+const noChanges = () => () => {};
+/** Is the offer running, also in the server's page, so nothing moves when the page wakes up. */
+export const usePromoActive = () => useSyncExternalStore(noChanges, promoActive, promoActive);
+
+/** The milliseconds left, second by second; null until the page runs in the browser. */
+export function usePromoLeft(onEnd: () => void): number | null {
+  const [left, setLeft] = useState<number | null>(null);
+  const end = useRef(onEnd);
+  end.current = onEnd;
+  useEffect(() => {
+    const tick = () => {
+      const next = PROMO.endsAt - Date.now();
+      setLeft(Math.max(0, next));
+      if (next <= 0) end.current();
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return left;
+}
 
 // Storage can be unavailable (private mode): the offer then lives for this page only.
 function read(storage: "localStorage" | "sessionStorage", key: string): string | null {
