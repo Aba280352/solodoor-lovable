@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 
-import { encodeTarget, oldSiteRedirect } from "@/components/solodoor/content/old-site";
+import { encodeTarget, keepSearch, oldSiteRedirect } from "@/components/solodoor/content/old-site";
 
 import { PageShell } from "@/components/solodoor/PageShell";
 import { BlogPost } from "@/components/solodoor/blog/BlogPost";
@@ -9,12 +9,12 @@ import { AUTHOR, SITE, articleImage, articleUrl, extractFaq, faqAnswerText, fetc
 // Articles live at the site root, exactly like on the old site (solodoor.co.il/<slug>).
 // Fixed pages are matched first; an old-site address (/thanks, /feed...) moves to its new page; anything else is a 404.
 export const Route = createFileRoute("/$slug")({
-  loader: async ({ params }) => {
+  loader: async ({ params, location }) => {
     // Side by side, so the page waits for one trip to the database and not for each in turn.
     const [article, latest] = await Promise.all([fetchArticle(params.slug), fetchLatestArticles(4).catch(() => [])]);
     if (!article) {
       const target = oldSiteRedirect(`/${params.slug}`);
-      if (target) throw redirect({ href: encodeTarget(target), statusCode: 301 });
+      if (target) throw redirect({ href: encodeTarget(keepSearch(target, location.searchStr)), statusCode: 301 });
       throw notFound();
     }
     return { article, related: latest.filter((a) => a.id !== article.id).slice(0, 3) };

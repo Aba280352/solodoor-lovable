@@ -61,6 +61,19 @@ export function adClickId(): string | undefined {
   }
 }
 
+/**
+ * The visitor's GA4 client and session ids, from the cookies the GA4 tag keeps. They go with the order to the
+ * checkout (another domain), so the Shopify pixel reports the purchase in the same visit and GA4 keeps its source.
+ */
+export function gaIds(): { clientId?: string | undefined; sessionId?: string | undefined } {
+  if (typeof document === "undefined") return {};
+  const cookie = (name: string) => document.cookie.split("; ").find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
+  // "_ga" is "GA1.1.<random>.<time>"; the session cookie is "GS2.1.s<session>$o…" (older: "GS1.1.<session>.…").
+  const clientId = cookie("_ga")?.split(".").slice(2).join(".") || undefined;
+  const sessionId = cookie("_ga_9SJF38QX13")?.match(/^GS\d\.\d\.s?(\d+)/)?.[1];
+  return { clientId, sessionId };
+}
+
 /** A contact form was sent successfully. "form_submit" is the event the container's Google Ads lead tag already listens to. */
 export function trackFormSubmit(source: string): void {
   track({ event: "form_submit", form_source: source });

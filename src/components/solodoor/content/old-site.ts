@@ -53,6 +53,18 @@ export function oldSiteRedirect(pathname: string): string | null {
   return null;
 }
 
+/**
+ * The redirect target with the visitor's own query string. An ad click lands with "?gclid=…" (and utm tags), and a
+ * redirect that drops it loses the ad. Parameters the target already sets ("?cat=pvc_rug") win.
+ */
+export function keepSearch(target: string, search = ""): string {
+  const [path = "", own = ""] = target.split("?");
+  const params = new URLSearchParams(search);
+  new URLSearchParams(own).forEach((value, key) => params.set(key, value));
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}
+
 /** The redirect target as an encoded href the router can send. */
 export const encodeTarget = (target: string) => {
   const [p, q] = target.split("?");
@@ -75,6 +87,6 @@ export function slashRedirect(pathname: string, search = ""): string | null {
   const base = path.replace(/\/+$/, "") || "/";
   if (base.startsWith("//") || base.includes("\\")) return "/";
   const old = oldSiteRedirect(base);
-  if (old) return encodeTarget(old);
+  if (old) return encodeTarget(keepSearch(old, search));
   return encodeTarget(base) + (search && search !== "?" ? (search.startsWith("?") ? search : `?${search}`) : "");
 }

@@ -6,7 +6,7 @@
  * The SKU to variant list is `shopify-variants.json`, written by scripts/pull-shopify-variants.cjs.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { adClickId } from "@/lib/tracking";
+import { adClickId, gaIds } from "@/lib/tracking";
 
 import { PROMO, promoClaimed } from "../promo/promo";
 import { isInstallLine, type CartLine } from "./cart";
@@ -103,6 +103,9 @@ export async function checkoutUrl(lines: CartLine[], termsVersion?: string): Pro
   // A visitor who came from a Google ad: the click id goes with the order so the purchase is credited to the ad.
   const gclid = adClickId();
   if (gclid) attributes.set("attributes[gclid]", gclid);
+  const { clientId, sessionId } = gaIds();
+  if (clientId) attributes.set("attributes[ga_cid]", clientId);
+  if (sessionId) attributes.set("attributes[ga_sid]", sessionId);
   // A visitor who took the coupon code finds it already filled in at the checkout. It is for self installation only.
   if (promoClaimed() && !installs.length) attributes.set("discount", PROMO.code);
   const query = attributes.toString();
