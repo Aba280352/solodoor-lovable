@@ -311,8 +311,12 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="fs-34 leading-none font-bold text-foreground lg:fs-40">{formatPrice(unitPrice)}</span>
         <span className="fs-17 font-medium text-foreground lg:fs-18">{unitLabel}</span>
-        {/* Callers took the price for an installed one, so it says so right beside the number. A rug needs no installation. */}
-        {!isRug && <span className="rounded-[0.3125rem] bg-sage/35 px-2.5 py-1 fs-16 leading-[1.3] font-bold text-foreground">{WITHOUT_INSTALL}</span>}
+        {/* Callers took the price for an installed one, so it says so on a line of its own under the number. A rug needs no installation. */}
+        {!isRug && (
+          <span className="mt-1 flex w-full">
+            <span className="rounded-[0.3125rem] bg-sage/35 px-2.5 py-1 fs-16 leading-[1.3] font-bold text-foreground">{WITHOUT_INSTALL}</span>
+          </span>
+        )}
         {promoRuns && (
           <span className="mt-1.5 w-full fs-16 leading-[1.5] font-semibold text-foreground">
             {promo
