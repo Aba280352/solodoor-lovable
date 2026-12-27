@@ -7,7 +7,7 @@ const img = (name: string) => `${import.meta.env.BASE_URL}images/${name}.webp`;
 export const doorsSeo = {
   title: "ציפוי דלתות פלדלת בהתקנה | חידוש דלת כניסה | סולודור",
   description:
-    "ציפוי דלת פלדלת וחידוש דלת כניסה בציפוי פולימרי עבה ועמיד, עם הגנה מפני שריטות ודהיית צבע. מעל 150 עיצובים, כולל התקנה מקצועית בבית הלקוח, מצפון ועד דרום.",
+    "ציפוי דלת פלדלת וחידוש דלת כניסה בציפוי פולימרי עבה ועמיד, עם הגנה מפני שריטות ודהיית צבע. מעל 150 עיצובים, עם אפשרות להתקנה מקצועית בבית הלקוח, מצפון ועד דרום.",
 };
 
 /** The same entrance door in each coating. `swatch` is where the door surface sits in the photo. */
