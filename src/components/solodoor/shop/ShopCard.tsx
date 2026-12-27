@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { CoverImage, MediaPlaceholder } from "../primitives";
+import { WITHOUT_INSTALL } from "./cart";
 import { catalogImage, formatPrice, variantSearch, type Application, type ShopItem, type ShopVariant } from "./catalog";
 
 interface ShopCardProps {
@@ -56,6 +57,7 @@ export function ShopCard({ item, application, rugFromPrice, variant, priority }:
         <span className="fs-16 leading-[1.3] font-semibold text-foreground lg:fs-18">{name}</span>
         {model && <span className="-mt-1 fs-14 text-foreground lg:fs-15">{model}</span>}
         <span className="fs-18 font-bold text-foreground lg:fs-20">{priceLabel(item, application, rugFromPrice)}</span>
+        {item.product_type !== "pvc_rug" && <span className="-mt-1 fs-14 leading-[1.3] text-foreground lg:fs-15">{WITHOUT_INSTALL}</span>}
         <span className="mt-auto w-full rounded-md bg-primary px-2.5 py-[0.8125rem] fs-15 leading-[normal] font-medium text-primary-foreground lg:fs-16">
           לפרטים נוספים
         </span>

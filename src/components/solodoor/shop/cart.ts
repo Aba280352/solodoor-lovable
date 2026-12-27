@@ -16,6 +16,8 @@ export interface CartLine {
   qty: number;
   /** The smallest quantity of the line (wallpaper by the metre starts at two metres); one when absent. */
   min?: number;
+  /** A covering that has to be put up: the cart says whether its installation is in the total. */
+  material?: boolean;
   /** Lines such as a sample exist once per order. */
   single?: boolean;
   /** The Shopify SKU of the line, when it does not follow from the id (see checkout.ts). */
@@ -99,6 +101,10 @@ export const cartTotal = (lines: CartLine[]) => lines.reduce((sum, line) => sum 
 export const cartCount = (lines: CartLine[]) => lines.reduce((sum, line) => sum + line.qty, 0);
 
 /** The installation lines of a cart. "installation" is the single line of carts saved before installation was counted per door. */
+/** Said beside every price of a covering, so nobody takes it for the price of an installed one. */
+export const WITHOUT_INSTALL = "לא כולל התקנה";
+export const WITH_INSTALL = "כולל התקנה";
+
 export const isInstallLine = (line: CartLine) => !!line.install || line.id === "installation";
 
 /** A line whose quantity is fixed in the cart: an installation, and the door covering it was counted from. */

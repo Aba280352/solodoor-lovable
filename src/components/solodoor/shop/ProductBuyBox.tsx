@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 import { Icon } from "../Icon";
-import { SAMPLE_EXTRA_PRICE, cart, useCart, type CartLine } from "./cart";
+import { SAMPLE_EXTRA_PRICE, WITH_INSTALL, WITHOUT_INSTALL, cart, useCart, type CartLine } from "./cart";
 import { INSTALL_CITY_BAD, INSTALL_CITY_EMPTY, INSTALL_CITY_UNKNOWN, INSTALL_DAYS, checkInstallCity } from "./install-areas";
 import { INSTALL_SKU, installPrices, splitSides } from "./install-pricing";
 import { InstallAskLink, InstallCityField } from "./InstallCityField";
@@ -225,6 +225,7 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
         price: unitPrice,
         qty,
         min: perMeter ? min : undefined,
+        material: !isRug,
       },
     ];
     result.push(...installLines(qty));
@@ -310,6 +311,8 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="fs-34 leading-none font-bold text-foreground lg:fs-40">{formatPrice(unitPrice)}</span>
         <span className="fs-17 font-medium text-foreground lg:fs-18">{unitLabel}</span>
+        {/* Callers took the price for an installed one, so it says so right beside the number. A rug needs no installation. */}
+        {!isRug && <span className="rounded-[0.3125rem] bg-sage/35 px-2.5 py-1 fs-16 leading-[1.3] font-bold text-foreground">{WITHOUT_INSTALL}</span>}
         {promoRuns && (
           <span className="mt-1.5 w-full fs-16 leading-[1.5] font-semibold text-foreground">
             {promo
@@ -317,7 +320,10 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
               : `הקוד ${PROMO.code} ${SELF_INSTALL_ONLY}, ולא חל על הזמנה עם התקנה.`}
           </span>
         )}
-        <span className="w-full fs-15 text-foreground">המחיר לחומר בלבד, כולל מע"מ.</span>
+        <span className="w-full fs-15 leading-[1.5] text-foreground">
+          {isRug ? 'המחיר כולל מע"מ.' : 'המחיר לחומר בלבד, כולל מע"מ.'}
+          {installAddon && ` התקנה מקצועית בתוספת תשלום, החל מ-${formatPrice(Math.min(singlePrice, doublePrice))} לדלת.`}
+        </span>
       </div>
 
       {/* Wallpapers only: designed doors and rugs are made to order. */}
@@ -612,7 +618,10 @@ export function ProductBuyBox({ data, application, image, variant, onVariant }: 
 
       <div className="flex flex-col gap-3 border-t border-border pt-5">
         <div className="flex items-baseline justify-between">
-          <span className="fs-18 font-semibold text-foreground">סה"כ</span>
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className="fs-18 font-semibold text-foreground">סה"כ</span>
+            {!isRug && <span className="fs-15 text-foreground">{installation && installAddon ? WITH_INSTALL : WITHOUT_INSTALL}</span>}
+          </span>
           <span className="fs-28 leading-none font-bold text-foreground" aria-live="polite">
             {formatPrice(total)}
           </span>

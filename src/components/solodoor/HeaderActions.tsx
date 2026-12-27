@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { Icon } from "./Icon";
 import { styleMenu, useMenu } from "./data";
 import { PROMO, SELF_INSTALL_ONLY, promoPrice, usePromoClaimed } from "./promo/promo";
-import { cart, cartCount, cartTotal, isInstallLine, isLockedLine, useCart } from "./shop/cart";
+import { WITH_INSTALL, WITHOUT_INSTALL, cart, cartCount, cartTotal, isInstallLine, isLockedLine, useCart } from "./shop/cart";
 import { CheckoutError, checkoutUrl } from "./shop/checkout";
 import { INSTALL_CITY_EMPTY } from "./shop/install-areas";
 import { catalogImage, variantSearch, formatPrice, variantColors, type ShopData } from "./shop/catalog";
@@ -329,7 +329,12 @@ export function CartButton() {
             </ul>
             <div className="flex flex-none flex-col gap-3 border-t border-border pt-4">
               <div className="flex items-baseline justify-between">
-                <span className="fs-18 font-semibold text-foreground">סה"כ</span>
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="fs-18 font-semibold text-foreground">סה"כ</span>
+                  {(lines.some(isInstallLine) || lines.some((line) => line.material)) && (
+                    <span className="fs-15 text-foreground">{lines.some(isInstallLine) ? WITH_INSTALL : WITHOUT_INSTALL}</span>
+                  )}
+                </span>
                 <span className="fs-26 leading-none font-bold text-foreground">{formatPrice(cartTotal(lines))}</span>
               </div>
               {cityMissing && (
