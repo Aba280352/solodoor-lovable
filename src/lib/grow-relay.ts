@@ -7,17 +7,21 @@
 // and every other report (a payment link sent from Grow, a card charged in the Grow app) goes on to morning.
 
 /**
- * The payment sources whose invoice comes from somewhere else. Grow names a payment that arrived through
- * its API "מערכת חיצונית": the Shopify checkout, and also a payment link made inside morning (morning
- * writes that invoice itself). A link made in Grow is "לינק חד פעמי", a charge in the app "אפליקציה".
+ * "מערכת חיצונית" is Grow's name for a payment that arrived through its API. That covers the Shopify checkout,
+ * a payment of a morning document, and also a card that is charged by hand. Only the first two are invoiced
+ * elsewhere, so the source alone is not enough: the description has to say it is one of them.
  */
-export const HELD_BACK_SOURCES = ["מערכת חיצונית"];
+export const EXTERNAL_SOURCE = "מערכת חיצונית";
+/** Shopify's payment id, as Grow writes it on every site order: "מזהה הזמנה: r" and the id. */
+const SITE_ORDER = /^מזהה הזמנה:\s*r[A-Za-z0-9]{10,}$/;
+/** A payment of a document that morning already issued: "חשבונית מס 50192". */
+const MORNING_DOCUMENT = /^חשבונית(?: מס| עסקה)? \d+$/;
 
 export interface GrowReport {
-  /** forward: morning should get the report. hold: a site order, morning's Shopify plugin invoices it. */
+  /** forward: morning should get the report. hold: a site order or a morning document, invoiced elsewhere. */
   action: "forward" | "hold";
-  /** Why, in a word: site_source, other_source, no_source (a report without a source is always passed on). */
-  reason: "site_source" | "other_source" | "no_source";
+  /** Why, in a word. manual_charge is a card charged by hand; a report without a source is always passed on. */
+  reason: "site_source" | "morning_document" | "manual_charge" | "other_source" | "no_source";
   format: "json" | "form" | "unknown";
   paymentSource: string | null;
   transactionCode: string | null;
@@ -76,15 +80,18 @@ export function readGrowReport(rawBody: string): GrowReport {
     return null;
   };
   const paymentSource = pick("paymentSource", "payment_source");
-  const held = paymentSource !== null && HELD_BACK_SOURCES.includes(paymentSource);
+  const description = pick("paymentDesc", "description");
+  const external = paymentSource === EXTERNAL_SOURCE;
+  const siteOrder = external && SITE_ORDER.test(description ?? "");
+  const morningDocument = external && MORNING_DOCUMENT.test(description ?? "");
   return {
-    action: held ? "hold" : "forward",
-    reason: held ? "site_source" : paymentSource ? "other_source" : "no_source",
+    action: siteOrder || morningDocument ? "hold" : "forward",
+    reason: siteOrder ? "site_source" : morningDocument ? "morning_document" : external ? "manual_charge" : paymentSource ? "other_source" : "no_source",
     format,
     paymentSource,
     transactionCode: pick("transactionCode", "transactionId", "regular_payment_id"),
     asmachta: pick("asmachta"),
     sum: pick("paymentSum", "sum"),
-    description: pick("paymentDesc", "description"),
+    description,
   };
 }
