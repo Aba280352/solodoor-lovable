@@ -69,6 +69,8 @@ export const Route = createFileRoute("/")({
           content:
             'טפט לדלת כניסה ולדלתות פנים מ250 ש"ח לצד, וציפוי למטבח, למקרר ולשיש. מעל 150 עיצובים, הדבקה עצמית או התקנה מקצועית מצפון ועד דרום.',
         },
+        // Proves to ChatGPT that the business profile owns this site. Keep it: the profile may be re-checked.
+        { name: "business-profile-verification", content: "cdrecea9-3BfoH6XDn4oBv0ykwxtT19AdlUVqzFy0p8" },
       ],
       links: [{ rel: "canonical", href: `${SITE}/` }],
       scripts: [{ type: "application/ld+json", children: organizationSchema(rootContent(matches)) }],
