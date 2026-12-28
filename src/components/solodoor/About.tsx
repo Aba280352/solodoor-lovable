@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { ClientLogos } from "./ClientLogos";
 import { Icon } from "./Icon";
 import { Pill } from "./primitives";
 import { HOME_ABOUT, HOME_ABOUT_DEFAULTS } from "./content/home";
@@ -22,7 +23,7 @@ export function About() {
 
   return (
     <section id="about" data-reveal className="scroll-mt-16 lg:scroll-mt-20">
-      <div className="grid grid-cols-1 items-stretch gap-10 px-5 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-14 lg:px-27 lg:py-24">
+      <div className="grid grid-cols-1 items-stretch gap-10 px-5 pt-14 pb-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-14 lg:px-27 lg:pt-24 lg:pb-16">
         <div className="flex min-w-0 flex-col items-start justify-center text-right">
           <Pill className="tracking-[0.16em]"><EF f="pill">{c.pill}</EF></Pill>
           <h2 className="mt-6 fs-32 leading-[1.12] font-bold tracking-[-0.02em] text-foreground lg:fs-52">
@@ -102,6 +103,7 @@ export function About() {
           ))}
         </div>
       </div>
+      <ClientLogos />
     </section>
   );
 }

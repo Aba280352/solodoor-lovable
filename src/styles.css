@@ -69,6 +69,7 @@
   --animate-ba-scroll: ba-scroll 38s linear infinite;
   --animate-reviews-left: reviews-left 90s linear infinite;
   --animate-reviews-right: reviews-right 100s linear infinite;
+  --animate-client-logos: reviews-right 75s linear infinite;
   --animate-curtain-in: curtain-in 1300ms cubic-bezier(0.2, 0, 0, 1) both;
   --animate-stat-cycle: stat-cycle 12s cubic-bezier(0.2, 0, 0, 1) infinite;
 
@@ -338,6 +339,12 @@ html[data-a11y-contrast] img[src$="logo.svg"] {
   filter: invert(1) hue-rotate(180deg);
 }
 
+/* Client logos are drawn for a light ground, so their strip stays white. */
+html[data-a11y-contrast] .client-logos {
+  --foreground: oklch(0.1867 0 0);
+  background: oklch(1 0 0);
+}
+
 /* On the root element a filter leaves fixed elements (header, floating buttons) where they are. */
 html[data-a11y-gray] {
   filter: grayscale(1);
@@ -404,4 +411,16 @@ html[data-protect] img {
   user-select: none;
   /* A tap or long-press on a picture goes to whatever holds it, so the phone's save/copy menu never opens. */
   pointer-events: none;
+}
+
+/* The client logos strip fades out at both edges. With motion stopped it scrolls by hand instead. */
+.client-logos {
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+html[data-a11y-motion] .client-logos {
+  overflow-x: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-logos { overflow-x: auto; }
+  .client-logos > div { animation: none; }
 }
