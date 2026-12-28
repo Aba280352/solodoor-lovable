@@ -99,6 +99,8 @@ interface Item {
   material: string | null;
   color: string;
   pattern?: string;
+  /** What sets this item apart from the others in its group (the surface, or the door colour). */
+  option?: { name: string; value: string };
 }
 
 async function loadItems(): Promise<Item[]> {
@@ -139,6 +141,7 @@ async function loadItems(): Promise<Item[]> {
           image: image(pa.image_path) ?? image(firstImage(p.handle)),
           price: pa.price_override ?? app.unit_price,
           type: `טפט > ${app.label}`,
+          option: { name: "משטח", value: app.label },
         });
       }
     } else if (p.product_type === "designed_door") {
@@ -152,6 +155,7 @@ async function loadItems(): Promise<Item[]> {
           image: image(v.image_path) ?? image(firstImage(p.handle)),
           price: v.price,
           type: "טפט מעוצב לדלת",
+          option: { name: "גוון", value: v.title },
         });
       }
     } else {
@@ -204,5 +208,46 @@ export function buildFeed(): Promise<string> {
         .join("") +
       `  </channel>\n</rss>\n`
     );
+  });
+}
+
+const csv = (value: unknown) => {
+  const s = String(value ?? "");
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** Builds /chatgpt-feed.csv: the same items for ChatGPT's product feed, which does not read Google's XML. */
+export function buildChatGptFeed(): Promise<string> {
+  return edgeCached("chatgpt-feed", 600, async () => {
+    const items = await loadItems();
+    const groupSize = new Map<string, number>();
+    for (const i of items) groupSize.set(i.group, (groupSize.get(i.group) ?? 0) + 1);
+    const rows = items.map((i) => {
+      const varies = !!i.option && (groupSize.get(i.group) ?? 0) > 1;
+      return {
+        item_id: i.id,
+        title: i.title.slice(0, 150),
+        description: i.description.slice(0, 4900),
+        url: enc(i.link),
+        brand: BRAND,
+        seller_name: "Solodoor",
+        seller_url: SITE,
+        image_url: i.image && enc(i.image),
+        availability: i.availability,
+        price: money(i.price),
+        target_countries: "IL",
+        condition: "new",
+        product_category: i.type,
+        material: i.material,
+        color: i.color,
+        group_id: varies ? i.group : "",
+        listing_has_variations: varies ? "true" : "false",
+        variant_dict: varies && i.option ? JSON.stringify({ [i.option.name]: i.option.value }) : "",
+        is_eligible_search: "true",
+        is_eligible_checkout: "false",
+      };
+    });
+    if (!rows.length) throw new Error("no products");
+    return [Object.keys(rows[0]).join(","), ...rows.map((r) => Object.values(r).map(csv).join(","))].join("\n") + "\n";
   });
 }
